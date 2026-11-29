@@ -90,7 +90,9 @@
       #kd-modal .kd-pal-sw[aria-pressed="true"] { flex-grow: 1.5; box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px #2563EB; }
       #kd-modal .kd-pal-sw.kd-drag-from { opacity: .35; }
       #kd-modal .kd-pal-sw.kd-drag-over { transform: scaleY(1.12); box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px #31353B; }
-      #kd-modal [data-color-row].kd-drop-ok { outline: 2px dashed #2563EB; outline-offset: 1px; }
+      #kd-modal [data-color-row].kd-drop-ok, #kd-modal [data-item-row].kd-drop-ok { outline: 2px dashed #2563EB; outline-offset: 1px; }
+      #kd-modal .kd-cs.dim { opacity: .28; }
+      #kd-modal .kd-cs.dim:hover { opacity: .7; }
       #kd-modal .kd-cstrip { display: flex; flex-wrap: wrap; min-height: 30px; border-radius: 10px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
       #kd-modal .kd-cs { flex: 1 1 26px; min-width: 26px; height: 30px; border: 0; cursor: pointer; position: relative; transition: flex-grow .12s; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.08); }
       #kd-modal .kd-cs:hover { flex-grow: 1.35; }
@@ -128,7 +130,7 @@
         vector-effect: non-scaling-stroke !important; clip-path: none !important; mask: none !important; filter: none !important;
       }
       #kd-modal .kd-pal-picking [data-color-row] { cursor: copy; transition: box-shadow .15s; }
-      #kd-modal .kd-pal-picking [data-color-row] * { pointer-events: none; }
+      #kd-modal .kd-pal-picking [data-color-row] *, #kd-modal .kd-pal-picking [data-item-row] * { pointer-events: none; }
       #kd-modal .kd-pal-picking [data-color-row] [data-action] { pointer-events: auto; }
       #kd-modal .kd-pal-picking [data-color-row]:hover { box-shadow: 0 0 0 2px #2563EB; }
       #kd-modal .kd-pipette .kd-item, #kd-modal .kd-pipette .kd-item * { cursor: crosshair !important; }
@@ -1906,46 +1908,6 @@
           : !list.length ? 'Tidak ada warna solid.'
           : uniform ? `✓ Seragam di ${total} ikon` : '⚠ Belum seragam antar ikon';
 
-        // Strip warna (seperti palet); klik satu warna → detailnya tampil di bawah strip
-        if (!list.some((c) => c.key === selKey)) selKey = list.length ? list[0].key : null;
-        const sel = list.find((c) => c.key === selKey);
-        const detail = (c) => {
-          const key = c.key;
-          const origins = [...c.origins].sort();
-          const isChanged = origins.some((hex) => hex !== key);
-          const originText = origins.map((hex) => hex.toUpperCase()).join(', ');
-          return `
-            <div class="mt-2 flex items-center gap-2 rounded-lg border ${isChanged ? 'border-kd-brand bg-kd-brand-light/40' : 'border-kd-line'} px-1.5 py-1" data-color-row="${key}">
-              <label class="relative w-7 h-7 shrink-0 rounded-md border border-kd-line cursor-pointer overflow-hidden" style="background:${key}" title="Klik untuk mengubah warna">
-                <input type="color" data-color-from="${key}" value="${key}" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" aria-label="Ubah warna ${key}">
-              </label>
-              <input type="text" data-color-hex="${key}" value="${key.toUpperCase()}" maxlength="7" spellcheck="false" aria-label="Kode warna"
-                class="w-[84px] h-7 shrink-0 rounded-md border border-kd-line px-2 text-xs font-mono font-semibold text-kd-ink uppercase outline-none focus:border-kd-brand focus:ring-2 focus:ring-kd-brand/20">
-              <span class="min-w-0 flex-1 text-[11px] leading-tight text-kd-muted">
-                <span class="block ${c.items.size === total ? 'text-kd-brand-dark font-semibold' : ''}">${c.items.size}/${total} ikon</span>
-                ${isChanged ? `<span class="block truncate" title="Warna asli: ${originText}">asli ${originText}</span>` : ''}
-                ${c.pins.size ? `<span class="block truncate text-kd-brand-dark" title="Warna ini diatur khusus di ${c.pins.size} ikon">${c.pins.size} ikon diatur sendiri</span>` : ''}
-              </span>
-              ${isChanged ? `<button type="button" data-action="color-reset" data-hex="${key}" class="w-7 h-7 shrink-0 rounded-md grid place-items-center text-kd-muted hover:text-kd-brand hover:bg-white" title="${origins.length > 1 ? 'Pisahkan lagi ke warna asli masing-masing' : 'Kembalikan warna asli'}" aria-label="Kembalikan warna asli">${icon('refresh', 'w-4 h-4')}</button>` : ''}
-            </div>`;
-        };
-        box.innerHTML = list.length ? `
-          <div class="kd-cstrip" role="listbox" aria-label="Warna ikon">
-            ${list.map((c) => {
-              const changed = [...c.origins].some((hex) => hex !== c.key);
-              return `<button type="button" role="option" aria-selected="${c.key === selKey}" data-color-row="${c.key}" data-color-sel="${c.key}" class="kd-cs${c.key === selKey ? ' on' : ''}" style="background:${c.key}" title="${c.key.toUpperCase()} · ${c.items.size}/${total} ikon${changed ? ' · diubah' : ''}" aria-label="Warna ${c.key.toUpperCase()}, ${c.items.size} dari ${total} ikon">${changed ? '<i></i>' : ''}</button>`;
-            }).join('')}
-          </div>
-          ${sel ? detail(sel) : ''}` : '';
-        if (!box.dataset.selBound) {
-          box.dataset.selBound = '1';
-          box.addEventListener('click', (e) => {
-            const sw = e.target.closest('[data-color-sel]');
-            if (!sw || !box.contains(sw)) return;
-            selKey = sw.dataset.colorSel;
-            render();
-          });
-        }
         Palette.render();
         renderItem();
       }
@@ -2080,13 +2042,16 @@
         if (live) {
           itemSession = { tag, key, map };
           list.forEach((item) => { apply(item); Preview.refreshArtwork(item); });
-          const row = document.querySelector(`[data-item-row="${key}"]`);
-          if (row) {
-            row.querySelector('label').style.background = hex;
-            row.querySelector('[data-item-hex]').value = hex.toUpperCase();
-          }
+          document.querySelectorAll(`[data-item-row="${key}"]`).forEach((row) => {
+            const lab = row.querySelector('label');
+            if (lab) lab.style.background = hex;
+            const hx = row.querySelector('[data-item-hex]');
+            if (hx) hx.value = hex.toUpperCase();
+            if (row.hasAttribute('data-item-sel')) row.style.background = hex;
+          });
           return;
         }
+        if (itemSelKey === key) itemSelKey = hex;
         itemSession = null;
         commit();
       }
@@ -2153,60 +2118,13 @@
         return paint ? effective(item, paint.hex) : null;
       }
 
-      function renderItem() {
-        const box = $('#kd-item-colors');
-        if (!box) return;
-        const multiIds = (state.multi || []).filter((id) => activeItems().some((it) => it.id === id));
-        if (multiIds.length > 1) return renderMulti(box, multiIds);
-        const item = activeItem();
-        if (pipette && (!item || pipette.id !== item.id)) {
-          pipette = null;
-          Palette.render();
-        }
-        $('#kd-stage').classList.toggle('kd-pipette', !!pipette);
-        box.classList.toggle('hidden', !item);
-        if (!item) {
-          box.innerHTML = '';
-          return;
-        }
-        const index = activeItems().indexOf(item);
-        const list = itemRows(item);
-        box.innerHTML = `
-          <div class="flex flex-wrap items-center gap-2 mb-2">
-            <b class="text-xs text-kd-ink">Warna ikon ${index + 1}</b>
-            <span class="${CLS.chip} !py-0.5">${list.length} warna</span>
-            ${hasOwnColors(item) ? `<button type="button" data-action="item-colors-reset" class="ml-auto inline-flex items-center gap-1 text-xs font-bold text-kd-brand hover:underline">${icon('refresh', 'w-4 h-4')}Kembalikan warna ikon ini</button>` : ''}
-          </div>
-          ${list.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${list.map((r) => {
-            const origins = [...r.origins].sort().map((hex) => hex.toUpperCase()).join(', ');
-            const active = pipette && pipette.key === r.key;
-            return `
-              <div data-item-row="${r.key}" class="flex items-center gap-2 rounded-xl border ${active ? 'border-kd-brand ring-2 ring-kd-brand/30' : r.own ? 'border-kd-brand' : 'border-kd-line'} bg-white px-2 py-1.5">
-                <label class="relative w-8 h-8 shrink-0 rounded-lg border border-kd-line cursor-pointer overflow-hidden" style="background:${r.key}" title="Ubah warna ini di ikon ${index + 1} saja">
-                  <input type="color" data-item-color="${r.key}" value="${r.key}" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" aria-label="Ubah warna ${r.key} di ikon ini">
-                </label>
-                <input type="text" data-item-hex="${r.key}" value="${r.key.toUpperCase()}" maxlength="7" spellcheck="false" aria-label="Kode warna ikon ini"
-                  class="w-[92px] h-8 shrink-0 rounded-md border border-kd-line px-2 text-xs font-mono font-semibold text-kd-ink uppercase outline-none focus:border-kd-brand focus:ring-2 focus:ring-kd-brand/20">
-                <span class="min-w-0 flex-1 text-[11px] leading-tight text-kd-muted">
-                  ${r.own ? `<span class="block font-semibold text-kd-brand-dark">diatur sendiri</span><span class="block truncate" title="Warna asli: ${origins}">asli ${origins}</span>` : `<span class="block truncate">${r.uses} bagian</span>`}
-                </span>
-                <button type="button" data-action="item-pipette" data-hex="${r.key}" aria-pressed="${!!active}"
-                  class="w-8 h-8 shrink-0 rounded-lg border grid place-items-center ${active ? 'border-kd-brand bg-kd-brand text-white' : 'border-kd-line text-kd-muted hover:text-kd-brand hover:border-kd-brand'}"
-                  title="Pipet: ambil warna dari ikon lain" aria-label="Pipet untuk warna ${r.key.toUpperCase()}">${icon('eyedropper', 'w-4 h-4')}</button>
-              </div>`;
-          }).join('')}</div>` : '<p class="text-xs text-kd-muted">Tidak ada warna solid yang terdeteksi di ikon ini.</p>'}
-          <p class="mt-2 text-[11px] ${pipette ? 'text-kd-brand-dark font-semibold' : 'text-kd-muted'}">
-            ${pipette
-              ? `Pipet aktif untuk ${pipette.key.toUpperCase()} — klik bentuk pada ikon lain di kanvas, warna palet, atau baris di daftar Warna ikon. Esc untuk batal.`
-              : 'Perubahan di sini hanya untuk ikon ini. Klik pipet lalu klik ikon lain di kanvas untuk menyamakan warnanya.'}
-          </p>`;
-      }
+      /* ---------- strip warna gabungan: semua ikon / ikon terpilih ---------- */
+      let colorScope = 'sel';   // 'sel' = ubah di ikon terpilih saja, 'all' = semua ikon
+      let scopeSig = '';        // pilihan ikon terakhir (pilihan baru → kembali ke 'sel')
+      let itemSelKey = null;    // warna terbuka di mode ikon terpilih
 
-      /** Panel warna untuk beberapa ikon terpilih: gabungan warna, ubah hanya di ikon-ikon ini. */
-      function renderMulti(box, ids) {
-        if (pipette) { pipette = null; Palette.render(); }
-        $('#kd-stage').classList.remove('kd-pipette');
-        box.classList.remove('hidden');
+      /** Gabungan warna ikon-ikon terpilih (urut: dipakai di paling banyak ikon). */
+      function selectionRows(ids) {
         const items = ids.map(itemById).filter(Boolean);
         const map = new Map();
         items.forEach((item) => itemRows(item).forEach((r) => {
@@ -2217,31 +2135,130 @@
           e.uses += r.uses;
           e.icons++;
         }));
-        const list = [...map.values()].sort((a, b) => b.icons - a.icons || b.uses - a.uses);
-        const nums = ids.map((id) => activeItems().findIndex((it) => it.id === id) + 1).sort((a, b) => a - b).join(', ');
-        box.innerHTML = `
-          <div class="flex flex-wrap items-center gap-2 mb-2">
-            <b class="text-xs text-kd-ink">Warna ${items.length} ikon terpilih</b>
-            <span class="${CLS.chip} !py-0.5">ikon ${nums}</span>
-            <span class="${CLS.chip} !py-0.5">${list.length} warna</span>
-            ${items.some(hasOwnColors) ? `<button type="button" data-action="item-colors-reset" class="ml-auto inline-flex items-center gap-1 text-xs font-bold text-kd-brand hover:underline">${icon('refresh', 'w-4 h-4')}Kembalikan warna ikon terpilih</button>` : ''}
-          </div>
-          ${list.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${list.map((r) => {
+        return { items, list: [...map.values()].sort((a, b) => b.icons - a.icons || b.uses - a.uses) };
+      }
+
+      function setScope(scope) {
+        colorScope = scope === 'all' ? 'all' : 'sel';
+        if (pipette && colorScope === 'all') pipette = null;
+        renderItem();
+        Palette.render();
+      }
+
+      /** Dipanggil saat pilihan ikon / warna berubah: strip mengikuti ikon terpilih. */
+      function renderItem() {
+        const old = $('#kd-item-colors');
+        if (old) { old.classList.add('hidden'); old.innerHTML = ''; }
+        const ids = selectedIds();
+        const sig = ids.join(',');
+        if (sig !== scopeSig) { scopeSig = sig; colorScope = 'sel'; itemSelKey = null; }
+        const single = ids.length === 1 ? activeItem() : null;
+        if (pipette && (!single || pipette.id !== single.id || colorScope !== 'sel')) {
+          pipette = null;
+          Palette.render();
+        }
+        $('#kd-stage').classList.toggle('kd-pipette', !!pipette);
+        renderStrip(ids);
+      }
+
+      function renderStrip(ids) {
+        const box = $('#kd-colors');
+        if (!box) return;
+        const { total, list } = palette();
+        const selMode = ids.length > 0 && colorScope === 'sel';
+        const selInfo = ids.length ? selectionRows(ids) : null;
+        const usedBySel = new Set(selInfo ? selInfo.list.map((r) => r.key) : []);
+        const nums = ids.map((id) => activeItems().findIndex((it) => it.id === id) + 1).sort((a, b) => a - b);
+        const label = ids.length === 1 ? `ikon ${nums[0]}` : `${ids.length} ikon`;
+
+        // Sakelar cakupan (hanya saat ada ikon terpilih)
+        const scopeBar = ids.length ? `
+          <div class="flex items-center gap-1.5 mb-1.5">
+            <span class="text-[11px] text-kd-muted shrink-0">Ubah untuk:</span>
+            <div class="grid grid-cols-2 gap-0.5 p-0.5 rounded-lg bg-kd-surface flex-1 min-w-0">
+              <button type="button" data-action="color-scope" data-scope="sel" aria-pressed="${selMode}" class="h-6 rounded-md text-[11px] font-bold truncate ${selMode ? 'bg-white text-kd-brand shadow-sm' : 'text-kd-muted hover:text-kd-ink'}" title="Perubahan warna hanya untuk ${label} terpilih (ikon ${nums.join(', ')})">Ikon terpilih (${ids.length})</button>
+              <button type="button" data-action="color-scope" data-scope="all" aria-pressed="${!selMode}" class="h-6 rounded-md text-[11px] font-bold truncate ${!selMode ? 'bg-white text-kd-brand shadow-sm' : 'text-kd-muted hover:text-kd-ink'}" title="Perubahan warna berlaku ke semua ikon yang memakai warna itu">Semua ikon</button>
+            </div>
+          </div>` : '';
+
+        if (selMode) {
+          const rowsSel = selInfo.list;
+          const items = selInfo.items;
+          if (!rowsSel.some((r) => r.key === itemSelKey)) itemSelKey = rowsSel.length ? rowsSel[0].key : null;
+          const sel = rowsSel.find((r) => r.key === itemSelKey);
+          const anyOwn = items.some(hasOwnColors);
+          const detail = (r) => {
             const origins = [...r.origins].sort().map((hex) => hex.toUpperCase()).join(', ');
+            const active = pipette && pipette.key === r.key;
             return `
-              <div data-item-row="${r.key}" class="flex items-center gap-2 rounded-xl border ${r.own ? 'border-kd-brand' : 'border-kd-line'} bg-white px-2 py-1.5">
-                <label class="relative w-8 h-8 shrink-0 rounded-lg border border-kd-line cursor-pointer overflow-hidden" style="background:${r.key}" title="Ubah warna ini di ikon terpilih saja">
-                  <input type="color" data-item-color="${r.key}" value="${r.key}" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" aria-label="Ubah warna ${r.key} di ikon terpilih">
-                </label>
-                <input type="text" data-item-hex="${r.key}" value="${r.key.toUpperCase()}" maxlength="7" spellcheck="false" aria-label="Kode warna ikon terpilih"
-                  class="w-[92px] h-8 shrink-0 rounded-md border border-kd-line px-2 text-xs font-mono font-semibold text-kd-ink uppercase outline-none focus:border-kd-brand focus:ring-2 focus:ring-kd-brand/20">
-                <span class="min-w-0 flex-1 text-[11px] leading-tight text-kd-muted">
-                  <span class="block ${r.icons === items.length ? 'text-kd-brand-dark font-semibold' : ''}">${r.icons}/${items.length} ikon</span>
-                  ${r.own ? `<span class="block truncate" title="Warna asli: ${origins}">asli ${origins}</span>` : ''}
-                </span>
-              </div>`;
-          }).join('')}</div>` : '<p class="text-xs text-kd-muted">Tidak ada warna solid yang terdeteksi di ikon terpilih.</p>'}
-          <p class="mt-2 text-[11px] text-kd-muted">Perubahan di sini hanya untuk ${items.length} ikon terpilih. Ikon lain tidak ikut berubah.</p>`;
+            <div class="mt-2 flex items-center gap-2 rounded-lg border ${active ? 'border-kd-brand ring-2 ring-kd-brand/30' : r.own ? 'border-kd-brand bg-kd-brand-light/40' : 'border-kd-line'} px-1.5 py-1" data-item-row="${r.key}">
+              <label class="relative w-7 h-7 shrink-0 rounded-md border border-kd-line cursor-pointer overflow-hidden" style="background:${r.key}" title="Ubah warna ini di ${label} terpilih saja">
+                <input type="color" data-item-color="${r.key}" value="${r.key}" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" aria-label="Ubah warna ${r.key} di ikon terpilih">
+              </label>
+              <input type="text" data-item-hex="${r.key}" value="${r.key.toUpperCase()}" maxlength="7" spellcheck="false" aria-label="Kode warna ikon terpilih"
+                class="w-[84px] h-7 shrink-0 rounded-md border border-kd-line px-2 text-xs font-mono font-semibold text-kd-ink uppercase outline-none focus:border-kd-brand focus:ring-2 focus:ring-kd-brand/20">
+              <span class="min-w-0 flex-1 text-[11px] leading-tight text-kd-muted">
+                <span class="block ${r.icons === items.length ? 'text-kd-brand-dark font-semibold' : ''}">${items.length > 1 ? `${r.icons}/${items.length} ikon terpilih` : `${r.uses} bagian`}</span>
+                ${r.own ? `<span class="block truncate" title="Warna asli: ${origins}">diatur sendiri · asli ${origins}</span>` : ''}
+              </span>
+              ${items.length === 1 ? `<button type="button" data-action="item-pipette" data-hex="${r.key}" aria-pressed="${!!active}"
+                class="w-7 h-7 shrink-0 rounded-md border grid place-items-center ${active ? 'border-kd-brand bg-kd-brand text-white' : 'border-kd-line text-kd-muted hover:text-kd-brand hover:border-kd-brand'}"
+                title="Pipet: klik bentuk di ikon lain pada kanvas (atau warna palet / strip) untuk menyamakan warnanya" aria-label="Pipet untuk warna ${r.key.toUpperCase()}">${icon('eyedropper', 'w-4 h-4')}</button>` : ''}
+              ${anyOwn ? `<button type="button" data-action="item-colors-reset" class="w-7 h-7 shrink-0 rounded-md grid place-items-center text-kd-muted hover:text-kd-brand hover:bg-white" title="Kembalikan warna ${items.length === 1 ? 'ikon ini' : 'ikon terpilih'}" aria-label="Kembalikan warna ikon terpilih">${icon('refresh', 'w-4 h-4')}</button>` : ''}
+            </div>
+            ${pipette ? `<p class="mt-1 text-[11px] text-kd-brand-dark font-semibold">Pipet aktif untuk ${pipette.key.toUpperCase()} — klik bentuk pada ikon lain di kanvas, warna palet, atau warna di strip. Esc untuk batal.</p>` : ''}`;
+          };
+          box.innerHTML = scopeBar + (rowsSel.length ? `
+          <div class="kd-cstrip" role="listbox" aria-label="Warna ikon terpilih">
+            ${rowsSel.map((r) => `<button type="button" role="option" aria-selected="${r.key === itemSelKey}" data-item-row="${r.key}" data-item-sel="${r.key}" class="kd-cs${r.key === itemSelKey ? ' on' : ''}" style="background:${r.key}" title="${r.key.toUpperCase()}${items.length > 1 ? ` · ${r.icons}/${items.length} ikon terpilih` : ''}${r.own ? ' · diatur sendiri' : ''}" aria-label="Warna ${r.key.toUpperCase()}">${r.own ? '<i></i>' : ''}</button>`).join('')}
+          </div>
+          ${sel ? detail(sel) : ''}` : '<p class="text-xs text-kd-muted">Tidak ada warna solid di ikon terpilih.</p>');
+        } else {
+          // Semua ikon (warna yang dipakai ikon terpilih ditandai, lainnya diredupkan)
+          if (!list.some((c) => c.key === selKey)) selKey = (ids.length && list.find((c) => usedBySel.has(c.key)) || list[0] || {}).key || null;
+          const sel = list.find((c) => c.key === selKey);
+          const detail = (c) => {
+            const key = c.key;
+            const origins = [...c.origins].sort();
+            const isChanged = origins.some((hex) => hex !== key);
+            const originText = origins.map((hex) => hex.toUpperCase()).join(', ');
+            return `
+            <div class="mt-2 flex items-center gap-2 rounded-lg border ${isChanged ? 'border-kd-brand bg-kd-brand-light/40' : 'border-kd-line'} px-1.5 py-1" data-color-row="${key}">
+              <label class="relative w-7 h-7 shrink-0 rounded-md border border-kd-line cursor-pointer overflow-hidden" style="background:${key}" title="Klik untuk mengubah warna (semua ikon)">
+                <input type="color" data-color-from="${key}" value="${key}" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" aria-label="Ubah warna ${key}">
+              </label>
+              <input type="text" data-color-hex="${key}" value="${key.toUpperCase()}" maxlength="7" spellcheck="false" aria-label="Kode warna"
+                class="w-[84px] h-7 shrink-0 rounded-md border border-kd-line px-2 text-xs font-mono font-semibold text-kd-ink uppercase outline-none focus:border-kd-brand focus:ring-2 focus:ring-kd-brand/20">
+              <span class="min-w-0 flex-1 text-[11px] leading-tight text-kd-muted">
+                <span class="block ${c.items.size === total ? 'text-kd-brand-dark font-semibold' : ''}">${c.items.size}/${total} ikon</span>
+                ${isChanged ? `<span class="block truncate" title="Warna asli: ${originText}">asli ${originText}</span>` : ''}
+                ${c.pins.size ? `<span class="block truncate text-kd-brand-dark" title="Warna ini diatur khusus di ${c.pins.size} ikon">${c.pins.size} ikon diatur sendiri</span>` : ''}
+              </span>
+              ${isChanged ? `<button type="button" data-action="color-reset" data-hex="${key}" class="w-7 h-7 shrink-0 rounded-md grid place-items-center text-kd-muted hover:text-kd-brand hover:bg-white" title="${origins.length > 1 ? 'Pisahkan lagi ke warna asli masing-masing' : 'Kembalikan warna asli'}" aria-label="Kembalikan warna asli">${icon('refresh', 'w-4 h-4')}</button>` : ''}
+            </div>`;
+          };
+          box.innerHTML = scopeBar + (list.length ? `
+          <div class="kd-cstrip" role="listbox" aria-label="Warna ikon">
+            ${list.map((c) => {
+              const changed = [...c.origins].some((hex) => hex !== c.key);
+              const dim = ids.length && !usedBySel.has(c.key);
+              return `<button type="button" role="option" aria-selected="${c.key === selKey}" data-color-row="${c.key}" data-color-sel="${c.key}" class="kd-cs${c.key === selKey ? ' on' : ''}${dim ? ' dim' : ''}" style="background:${c.key}" title="${c.key.toUpperCase()} · ${c.items.size}/${total} ikon${changed ? ' · diubah' : ''}${ids.length && !dim ? ' · dipakai ikon terpilih' : ''}" aria-label="Warna ${c.key.toUpperCase()}, ${c.items.size} dari ${total} ikon">${changed ? '<i></i>' : ''}</button>`;
+            }).join('')}
+          </div>
+          ${sel ? detail(sel) : ''}` : '');
+        }
+        if (!box.dataset.selBound) {
+          box.dataset.selBound = '1';
+          box.addEventListener('click', (e) => {
+            const a = e.target.closest('[data-color-sel]');
+            const b = e.target.closest('[data-item-sel]');
+            if (a && box.contains(a)) { selKey = a.dataset.colorSel; renderItem(); }
+            else if (b && box.contains(b)) {
+              if (pipette && pipetteApply(b.dataset.itemSel)) return;
+              itemSelKey = b.dataset.itemSel; renderItem();
+            }
+          });
+        }
       }
 
       /** Warna yang dipakai ikon-ikon (hex + jumlah ikon), untuk pop-up warna. */
@@ -2251,7 +2268,7 @@
       return {
         setItems, resetItems, paletteHex,
         sync, render, set, reset, keyOf, serialize, forget, setInline, setMany, rows, commit,
-        renderItem, setItem, resetItem, togglePipette, pipetteActive, pipetteApply, pipetteCancel, sampleCanvas
+        renderItem, setItem, resetItem, togglePipette, pipetteActive, pipetteApply, pipetteCancel, sampleCanvas, setScope
       };
     })();
 
@@ -2480,15 +2497,17 @@
       function onRowClick(e) {
         const pip = Colors.pipetteActive();
         if (!picked && !pip) return;
-        const row = e.target.closest('[data-color-row]');
+        const row = e.target.closest('[data-color-row], [data-item-row]');
         if (!row || e.target.closest('[data-action]')) return;
         e.preventDefault();
         e.stopPropagation();
+        const rowKey = row.dataset.colorRow || row.dataset.itemRow;
         if (pip) {
-          Colors.pipetteApply(row.dataset.colorRow);
+          Colors.pipetteApply(rowKey);
           return;
         }
-        Colors.set(row.dataset.colorRow, picked);
+        if (row.dataset.itemRow) Colors.setItems(selectedIds(), rowKey, picked);
+        else Colors.set(rowKey, picked);
         View.toast(`Warna diganti ke ${picked.toUpperCase()}. Klik baris lain atau Esc untuk selesai.`);
       }
 
@@ -2582,7 +2601,7 @@
         const list = $('#kd-colors');
         if (!list) return;
         list.addEventListener('dragover', (e) => {
-          const row = e.target.closest && e.target.closest('[data-color-row]');
+          const row = e.target.closest && e.target.closest('[data-color-row], [data-item-row]');
           if (!row || dragFrom === null) return;
           e.preventDefault();
           e.dataTransfer.dropEffect = 'copy';
@@ -2590,19 +2609,21 @@
           row.classList.add('kd-drop-ok');
         });
         list.addEventListener('dragleave', (e) => {
-          const row = e.target.closest && e.target.closest('[data-color-row]');
+          const row = e.target.closest && e.target.closest('[data-color-row], [data-item-row]');
           if (row && !row.contains(e.relatedTarget)) row.classList.remove('kd-drop-ok');
         });
         list.addEventListener('drop', (e) => {
-          const row = e.target.closest && e.target.closest('[data-color-row]');
+          const row = e.target.closest && e.target.closest('[data-color-row], [data-item-row]');
           if (!row || dragFrom === null || !current) return;
           e.preventDefault();
           const hex = current.colors[dragFrom];
           dragFrom = null;
           clear();
           if (!hex) return;
-          Colors.set(row.dataset.colorRow, hex);
-          View.toast(`Warna ${row.dataset.colorRow.toUpperCase()} diganti ke ${hex.toUpperCase()}.`);
+          const rowKey = row.dataset.colorRow || row.dataset.itemRow;
+          if (row.dataset.itemRow) Colors.setItems(selectedIds(), rowKey, hex);
+          else Colors.set(rowKey, hex);
+          View.toast(`Warna ${rowKey.toUpperCase()} diganti ke ${hex.toUpperCase()}${row.dataset.itemRow ? ' di ikon terpilih' : ''}.`);
         });
       }
 
@@ -13042,6 +13063,7 @@ ${sec('ekspor', 'Ekspor untuk microstock', 'download', `
             'pal-generate': () => Palette.generate(),
             'pal-prev': () => Palette.previous(),
             'item-pipette': () => Colors.togglePipette(target.dataset.hex),
+            'color-scope': () => Colors.setScope(target.dataset.scope),
             'item-colors-reset': () => Colors.resetItems(selectedIds()),
             'multi-toggle': () => this.setMultiMode(!state.multiMode),
             'multi-all': () => this.selectAll(),

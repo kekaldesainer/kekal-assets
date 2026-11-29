@@ -3416,6 +3416,36 @@
         } catch (err) { return true; }
       }
 
+      /**
+       * Bagian lubang / mask: subpath dari bentuk gabungan yang di dalamnya tidak berwarna
+       * (mis. lingkaran bolong di tudung jamur). Lubang bukan objek → tidak ikut seleksi kotak.
+       */
+      function isHole(part) {
+        if (part.sub === null) return false;
+        if (part.hole !== undefined) return part.hole;
+        let hole = false;
+        try {
+          const node = artNodes()[part.index];
+          const h = part.hit;
+          if (node && node.isPointInFill && h.isPointInFill) {
+            const b = h.getBBox();
+            let inside = 0, filled = 0;
+            const N = 9;
+            for (let i = 1; i < N; i++) {
+              for (let j = 1; j < N; j++) {
+                const q = new DOMPoint(b.x + b.width * i / N, b.y + b.height * j / N);
+                if (!h.isPointInFill(q)) continue;
+                inside++;
+                if (node.isPointInFill(q)) filled++;
+              }
+            }
+            hole = inside > 0 && filled === 0;
+          }
+        } catch (err) { hole = false; }
+        part.hole = hole;
+        return hole;
+      }
+
       /** Titik berada di dalam bentuk bagian ini (geometri), tanpa melihat warnanya. */
       function insideGeom(part, x, y) {
         try {
@@ -3914,6 +3944,7 @@
         const touch = mqTouch(e.altKey);
         mq.last = touch ? 'sentuh' : 'dalam';
         const inBox = parts.filter((p) => {
+          if (isHole(p)) return false; // lubang / mask bukan objek
           const r = p.hit.getBoundingClientRect();
           return touch
             ? r.right >= x0 && r.left <= x1 && r.bottom >= y0 && r.top <= y1

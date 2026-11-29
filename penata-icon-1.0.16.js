@@ -91,6 +91,11 @@
       #kd-modal .kd-pal-sw.kd-drag-from { opacity: .35; }
       #kd-modal .kd-pal-sw.kd-drag-over { transform: scaleY(1.12); box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px #31353B; }
       #kd-modal [data-color-row].kd-drop-ok { outline: 2px dashed #2563EB; outline-offset: 1px; }
+      #kd-modal .kd-cstrip { display: flex; flex-wrap: wrap; min-height: 30px; border-radius: 10px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+      #kd-modal .kd-cs { flex: 1 1 26px; min-width: 26px; height: 30px; border: 0; cursor: pointer; position: relative; transition: flex-grow .12s; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.08); }
+      #kd-modal .kd-cs:hover { flex-grow: 1.35; }
+      #kd-modal .kd-cs.on { flex-grow: 1.6; box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px #2563EB; }
+      #kd-modal .kd-cs i { position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: #2563EB; box-shadow: 0 0 0 1.5px #fff; }
       #kd-inspect .kd-info { display: inline-grid; place-items: center; width: 13px; height: 13px; border-radius: 50%; border: 1px solid #BFC9D9; font: 700 9px/1 sans-serif; color: #6D7588; vertical-align: 1px; cursor: help; }
       #kd-inspect .kd-info-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: #6D7588; cursor: help; }
       #kd-inspect #kd-ins-pickhint { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -1901,13 +1906,16 @@
           : !list.length ? 'Tidak ada warna solid.'
           : uniform ? `✓ Seragam di ${total} ikon` : '⚠ Belum seragam antar ikon';
 
-        box.innerHTML = list.map((c) => {
+        // Strip warna (seperti palet); klik satu warna → detailnya tampil di bawah strip
+        if (!list.some((c) => c.key === selKey)) selKey = list.length ? list[0].key : null;
+        const sel = list.find((c) => c.key === selKey);
+        const detail = (c) => {
           const key = c.key;
           const origins = [...c.origins].sort();
           const isChanged = origins.some((hex) => hex !== key);
           const originText = origins.map((hex) => hex.toUpperCase()).join(', ');
           return `
-            <div class="flex items-center gap-2 rounded-lg border ${isChanged ? 'border-kd-brand bg-kd-brand-light/40' : 'border-kd-line'} px-1.5 py-1" data-color-row="${key}">
+            <div class="mt-2 flex items-center gap-2 rounded-lg border ${isChanged ? 'border-kd-brand bg-kd-brand-light/40' : 'border-kd-line'} px-1.5 py-1" data-color-row="${key}">
               <label class="relative w-7 h-7 shrink-0 rounded-md border border-kd-line cursor-pointer overflow-hidden" style="background:${key}" title="Klik untuk mengubah warna">
                 <input type="color" data-color-from="${key}" value="${key}" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" aria-label="Ubah warna ${key}">
               </label>
@@ -1920,7 +1928,24 @@
               </span>
               ${isChanged ? `<button type="button" data-action="color-reset" data-hex="${key}" class="w-7 h-7 shrink-0 rounded-md grid place-items-center text-kd-muted hover:text-kd-brand hover:bg-white" title="${origins.length > 1 ? 'Pisahkan lagi ke warna asli masing-masing' : 'Kembalikan warna asli'}" aria-label="Kembalikan warna asli">${icon('refresh', 'w-4 h-4')}</button>` : ''}
             </div>`;
-        }).join('');
+        };
+        box.innerHTML = list.length ? `
+          <div class="kd-cstrip" role="listbox" aria-label="Warna ikon">
+            ${list.map((c) => {
+              const changed = [...c.origins].some((hex) => hex !== c.key);
+              return `<button type="button" role="option" aria-selected="${c.key === selKey}" data-color-row="${c.key}" data-color-sel="${c.key}" class="kd-cs${c.key === selKey ? ' on' : ''}" style="background:${c.key}" title="${c.key.toUpperCase()} · ${c.items.size}/${total} ikon${changed ? ' · diubah' : ''}" aria-label="Warna ${c.key.toUpperCase()}, ${c.items.size} dari ${total} ikon">${changed ? '<i></i>' : ''}</button>`;
+            }).join('')}
+          </div>
+          ${sel ? detail(sel) : ''}` : '';
+        if (!box.dataset.selBound) {
+          box.dataset.selBound = '1';
+          box.addEventListener('click', (e) => {
+            const sw = e.target.closest('[data-color-sel]');
+            if (!sw || !box.contains(sw)) return;
+            selKey = sw.dataset.colorSel;
+            render();
+          });
+        }
         Palette.render();
         renderItem();
       }
@@ -1931,9 +1956,11 @@
        * dan kelompok warna asli dikunci selama sesi geser itu.
        */
       let session = null;
+      let selKey = null; // warna ikon yang sedang dibuka detailnya
       function set(key, to, { live = false } = {}) {
         const hex = normalize(to);
         if (!hex) return View.toast('Kode warna tidak valid. Contoh: #9FD0EE', 'error');
+        if (!live && selKey === key) selKey = hex;
         const targets = session && session.key === key ? session.targets : targetsOf(key);
         assign(targets, hex);
 
@@ -1947,11 +1974,13 @@
                 apply(item);
                 Preview.refreshArtwork(item);
               });
-              const row = document.querySelector(`[data-color-row="${pending.key}"]`);
-              if (row) {
-                row.querySelector('label').style.background = pending.hex;
-                row.querySelector('[data-color-hex]').value = pending.hex.toUpperCase();
-              }
+              document.querySelectorAll(`[data-color-row="${pending.key}"]`).forEach((row) => {
+                const lab = row.querySelector('label');
+                if (lab) lab.style.background = pending.hex;
+                const hx = row.querySelector('[data-color-hex]');
+                if (hx) hx.value = pending.hex.toUpperCase();
+                if (row.hasAttribute('data-color-sel')) row.style.background = pending.hex;
+              });
             });
           }
           return;
@@ -11431,20 +11460,20 @@
         const swatch = (b) => {
           const active = current === b.value;
           return `
-            <button type="button" data-action="dz-bg" data-bg="${b.value}" aria-pressed="${active}" title="${b.label}" aria-label="Latar ${b.label}"
-              class="inline-flex items-center gap-1.5 h-8 px-2 sm:px-2.5 rounded-full border text-xs font-semibold transition-colors ${active ? 'border-kd-brand bg-kd-brand-light text-kd-brand-dark' : 'border-kd-line text-kd-ink hover:border-kd-brand'}">
-              <span class="w-4 h-4 rounded-full border border-kd-line ${b.value === 'checker' ? 'kd-checker' : ''}" ${b.value === 'checker' ? '' : `style="background:${b.value}"`}></span><span class="${active ? '' : 'hidden sm:inline'}">${b.label}</span>
+            <button type="button" data-action="dz-bg" data-bg="${b.value}" aria-pressed="${active}" title="Latar cek: ${b.label}" aria-label="Latar ${b.label}"
+              class="w-7 h-7 shrink-0 rounded-full grid place-items-center transition-colors ${active ? 'ring-2 ring-kd-brand ring-offset-1' : 'hover:ring-2 hover:ring-kd-line'}">
+              <span class="w-5 h-5 rounded-full border border-kd-line ${b.value === 'checker' ? 'kd-checker' : ''}" ${b.value === 'checker' ? '' : `style="background:${b.value}"`}></span>
             </button>`;
         };
         const customActive = !BACKGROUNDS.some((b) => b.value === current);
         $('#kd-bg').innerHTML = `
-          <span class="text-xs font-bold text-kd-ink mr-1">Latar cek:</span>
           ${BACKGROUNDS.map(swatch).join('')}
-          <label title="Warna lain" class="inline-flex items-center gap-1.5 h-8 px-2 sm:px-2.5 rounded-full border text-xs font-semibold cursor-pointer ${customActive ? 'border-kd-brand bg-kd-brand-light text-kd-brand-dark' : 'border-kd-line text-kd-ink hover:border-kd-brand'}">
-            <input type="color" id="kd-bg-custom" value="${customColor}" class="w-4 h-4 p-0 border-0 rounded-full bg-transparent cursor-pointer"><span class="${customActive ? '' : 'hidden sm:inline'}">Lainnya</span>
+          <label title="Latar cek: warna lain" class="relative w-7 h-7 shrink-0 rounded-full grid place-items-center cursor-pointer ${customActive ? 'ring-2 ring-kd-brand ring-offset-1' : 'hover:ring-2 hover:ring-kd-line'}">
+            <span class="w-5 h-5 rounded-full border border-kd-line" style="background:conic-gradient(#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)"></span>
+            <input type="color" id="kd-bg-custom" value="${customColor}" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" aria-label="Latar warna lain">
           </label>${state.mode === 'designer' ? '' : `
-          <label title="${current === 'checker' ? 'Pilih warna latar dulu (bukan Transparan)' : 'Kotak latar seukuran frame ditaruh di lapisan paling bawah file SVG/EPS'}" class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full border text-xs font-semibold ${current === 'checker' ? 'border-kd-line text-kd-muted opacity-60 cursor-not-allowed' : state.bgExport ? 'border-[#D97706] bg-[#FFF5E6] text-[#AA5A00] cursor-pointer' : 'border-kd-line text-kd-ink hover:border-kd-brand cursor-pointer'}">
-            <input type="checkbox" id="kd-bg-export" class="accent-[#D97706]" ${state.bgExport ? 'checked' : ''} ${current === 'checker' ? 'disabled' : ''}>Sertakan latar di file ekspor
+          <label title="${current === 'checker' ? 'Sertakan latar di file ekspor — pilih warna latar dulu (bukan Transparan)' : 'Sertakan latar di file ekspor: kotak latar seukuran frame ditaruh di lapisan paling bawah file SVG/EPS'}" class="inline-flex items-center gap-1 h-7 px-2 rounded-full border text-[11px] font-semibold whitespace-nowrap ${current === 'checker' ? 'border-kd-line text-kd-muted opacity-60 cursor-not-allowed' : state.bgExport ? 'border-[#D97706] bg-[#FFF5E6] text-[#AA5A00] cursor-pointer' : 'border-kd-line text-kd-ink hover:border-kd-brand cursor-pointer'}">
+            <input type="checkbox" id="kd-bg-export" class="accent-[#D97706]" ${state.bgExport ? 'checked' : ''} ${current === 'checker' ? 'disabled' : ''}>Ekspor latar
           </label>`}`;
         const bg = exportBackground();
         const chip = $('#kd-bg-chip');
@@ -12195,33 +12224,7 @@
                 </span>
                 <input id="kd-file" type="file" accept=".svg,image/svg+xml,.pdf,application/pdf,.png,image/png,.jpg,.jpeg,image/jpeg" multiple class="sr-only">
               </label>
-            </aside>
-
-            <main class="kd-center flex-1 min-w-0 flex flex-col bg-kd-surface lg:min-h-0">
-              <div class="flex flex-wrap lg:flex-nowrap items-center gap-1.5 px-3 pt-2.5 lg:overflow-x-auto [&>*]:whitespace-nowrap [&>*]:shrink-0">
-                <span class="${CLS.chip} !bg-white shrink-0" title="Ukuran frame">Frame <b id="kd-frame-size" class="text-kd-ink"></b></span>
-                <span id="kd-grid-info" class="${CLS.chip} !bg-white"></span>
-                <span id="kd-bg-chip" class="${CLS.chip} !bg-white"><span class="kd-checker w-3 h-3 rounded-sm border border-kd-line"></span>Latar transparan</span>
-                <span class="flex-1"></span>
-                <button type="button" id="kd-outline-btn" data-action="outline" aria-pressed="false" title="Tampilkan garis bentuk saja untuk semua ikon" class="${CLS.chip} !bg-white hover:text-kd-brand">${icon('outline', 'w-3.5 h-3.5')}Outline</button>
-                <button type="button" id="kd-multi-btn" data-action="multi-toggle" aria-pressed="false" title="Klik beberapa ikon untuk dipilih sekaligus (bisa juga Shift / Ctrl + klik)" class="${CLS.chip} !bg-white hover:text-kd-brand">${icon('squares', 'w-3.5 h-3.5')}Pilih beberapa</button>
-                <button type="button" data-action="inspect" title="Zoom & periksa detail tiap ikon (atau klik dua kali ikon)" class="${CLS.chip} !bg-white hover:text-kd-brand">${icon('search', 'w-3.5 h-3.5')}Periksa detail</button>
-              </div>
-              <div id="kd-bg" class="flex flex-wrap items-center gap-1.5 px-3 pt-2"></div>
-              <div id="kd-stage" class="kd-stage flex-1 min-h-[260px] lg:min-h-0 m-3 mb-2 rounded-xl bg-white/60 p-3 sm:p-5 flex items-center justify-center"></div>
-              <div class="flex flex-wrap items-center gap-2 px-3 pb-3">
-                <p class="flex items-center gap-1.5 min-w-0 flex-1 text-[11px] text-kd-muted">
-                  ${icon('cursor', 'w-4 h-4 shrink-0 text-kd-brand')}
-                  <span id="kd-preview-hint" class="kd-hint-line min-w-0"></span>
-                </p>
-                <div class="flex gap-1.5 shrink-0">
-                  <button type="button" data-action="reset-order" class="${CLS.btnOutline} !h-8 !px-3 !text-xs bg-white" title="Kembalikan urutan ikon seperti semula">${icon('refresh', 'w-4 h-4')}Urutan awal</button>
-                  <button type="button" data-action="shuffle" class="${CLS.btnOutline} !h-8 !px-3 !text-xs bg-kd-brand-light" title="Acak urutan ikon">${icon('shuffle', 'w-4 h-4')}Acak urutan</button>
-                </div>
-              </div>
-            </main>
-
-            <aside id="kd-right" class="kd-panel overflow-y-auto lg:w-[340px] shrink-0 bg-white lg:border-l border-kd-line min-w-0" data-ui-panel>
+              <div class="-mx-3 mt-3 border-t border-kd-line">
 ${sec('tata', 'Tata letak', 'squares', `
                   <div class="kd-lbl">Ikon per paket</div>
                   <div id="kd-counts" class="grid grid-cols-4 gap-1.5"></div>
@@ -12236,6 +12239,30 @@ ${sec('tata', 'Tata letak', 'squares', `
                       <span class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform"></span>
                     </button>
                   </div>`)}
+              </div>
+            </aside>
+
+            <main class="kd-center flex-1 min-w-0 flex flex-col bg-kd-surface lg:min-h-0">
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 pt-2.5">
+                <span class="text-[11px] text-kd-muted whitespace-nowrap" title="Ukuran frame · susunan">Frame <b id="kd-frame-size" class="text-kd-ink"></b> · <span id="kd-grid-info"></span></span>
+                <span id="kd-bg-chip" class="inline-flex items-center gap-1 text-[11px] text-kd-muted whitespace-nowrap"><span class="kd-checker w-3 h-3 rounded-sm border border-kd-line"></span>Latar transparan</span>
+                <div id="kd-bg" class="flex flex-wrap items-center gap-1"></div>
+                <span class="flex-1"></span>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" id="kd-outline-btn" data-action="outline" aria-pressed="false" title="Outline: tampilkan garis bentuk saja untuk semua ikon" aria-label="Outline" class="w-8 h-8 shrink-0 rounded-lg border border-kd-line bg-white grid place-items-center text-kd-ink hover:border-kd-brand hover:text-kd-brand">${icon('outline', 'w-4 h-4')}</button>
+                  <button type="button" id="kd-multi-btn" data-action="multi-toggle" aria-pressed="false" title="Pilih beberapa ikon sekaligus (bisa juga Shift / Ctrl + klik)" aria-label="Pilih beberapa" class="w-8 h-8 shrink-0 rounded-lg border border-kd-line bg-white grid place-items-center text-kd-ink hover:border-kd-brand hover:text-kd-brand">${icon('squares', 'w-4 h-4')}</button>
+                  <button type="button" data-action="inspect" title="Periksa detail: zoom & edit tiap ikon (atau klik dua kali ikon)" aria-label="Periksa detail" class="w-8 h-8 shrink-0 rounded-lg border border-kd-line bg-white grid place-items-center text-kd-ink hover:border-kd-brand hover:text-kd-brand">${icon('search', 'w-4 h-4')}</button>
+                  <span class="w-px h-5 bg-kd-line mx-0.5"></span>
+                  <button type="button" data-action="reset-order" title="Urutan awal: kembalikan urutan ikon seperti semula" aria-label="Urutan awal" class="w-8 h-8 shrink-0 rounded-lg border border-kd-line bg-white grid place-items-center text-kd-ink hover:border-kd-brand hover:text-kd-brand">${icon('refresh', 'w-4 h-4')}</button>
+                  <button type="button" data-action="shuffle" title="Acak urutan ikon" aria-label="Acak urutan" class="w-8 h-8 shrink-0 rounded-lg border border-kd-line bg-white grid place-items-center text-kd-ink hover:border-kd-brand hover:text-kd-brand !bg-kd-brand-light">${icon('shuffle', 'w-4 h-4')}</button>
+                  <span id="kd-preview-info" class="kd-info !w-5 !h-5 !text-[10px] ml-0.5" title="">i</span>
+                  <span id="kd-preview-hint" class="sr-only"></span>
+                </div>
+              </div>
+              <div id="kd-stage" class="kd-stage flex-1 min-h-[260px] lg:min-h-0 m-3 rounded-xl bg-white/60 p-3 sm:p-5 flex items-center justify-center"></div>
+            </main>
+
+            <aside id="kd-right" class="kd-panel overflow-y-auto lg:w-[340px] shrink-0 bg-white lg:border-l border-kd-line min-w-0" data-ui-panel>
                 <section class="kd-sec px-3 py-3 border-b border-kd-line" data-sec="warna">
                   <div class="flex items-end gap-0.5 border-b border-kd-line mb-2.5" role="tablist" aria-label="Warna & garis ikon">
                     <button type="button" id="kd-tab-colors" data-action="kd-tab" data-tab="colors" role="tab" aria-controls="kd-tabpanel-colors" aria-selected="true"
@@ -12258,7 +12285,7 @@ ${sec('tata', 'Tata letak', 'squares', `
                       <p id="kd-colors-note" class="text-xs text-kd-muted min-w-0 flex-1"></p>
                       <button type="button" id="kd-colors-reset" data-action="colors-reset" class="hidden inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-kd-brand hover:underline" title="Kembalikan semua warna">${icon('refresh', 'w-3.5 h-3.5')}Kembalikan</button>
                     </div>
-                    <div id="kd-colors" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-1.5"></div>
+                    <div id="kd-colors"></div>
                   </div>
                   <div id="kd-tabpanel-stroke" role="tabpanel" aria-labelledby="kd-tab-stroke" class="hidden"></div>
                 </section>
@@ -12946,7 +12973,7 @@ ${sec('ekspor', 'Ekspor untuk microstock', 'download', `
         if (key === 'garis' && !StrokeEdit.isOpen()) StrokeEdit.toggle(true);
         if (key === 'warna' && StrokeEdit.isOpen()) StrokeEdit.toggle(false);
         if (key === 'kirim' && state.mode === 'admin') Designer.toggle(true);
-        const right = $('#kd-right');
+        const right = el.closest('#kd-left, #kd-right');
         if (right && getComputedStyle(right).overflowY !== 'visible' && right.scrollHeight > right.clientHeight) {
           right.scrollTo({ top: right.scrollTop + el.getBoundingClientRect().top - right.getBoundingClientRect().top, behavior: 'smooth' });
         } else el.scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -12957,7 +12984,10 @@ ${sec('ekspor', 'Ekspor untuk microstock', 'download', `
         if (this.uiStore('kd-ui-min')) this.uiToggle(true);
         const hint = $('#kd-preview-hint');
         if (hint && window.MutationObserver) {
-          new MutationObserver(() => { hint.title = hint.textContent.trim(); }).observe(hint, { childList: true, subtree: true, characterData: true });
+          const info = $('#kd-preview-info');
+          const sync = () => { hint.title = hint.textContent.trim(); if (info) info.title = hint.title; };
+          new MutationObserver(sync).observe(hint, { childList: true, subtree: true, characterData: true });
+          sync();
         }
       },
 

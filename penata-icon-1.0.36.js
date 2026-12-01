@@ -3741,6 +3741,7 @@
       function onDown(e) {
         if (!v) return;
         if (menu) closeMenu();
+        if (padEnd) padEnd(); // seret tombol Geser yang tertinggal ditutup sebelum aksi baru di kanvas
         lpStart(e);
         if (e.button === 2 && selecting()) return; // klik kanan = daftar bentuk di titik itu (menu), bukan pilih / geser
         if (opts.edit && ed.tool && edToolDown(e)) return; // Bend / Cut / Erase / Paint
@@ -5302,6 +5303,7 @@
 
       /** Tombol Geser (✥): seret tombolnya = bentuk terpilih ikut bergeser sejauh seretan, tanpa menyentuh bentuk. */
       function padDown(e) {
+        if (padEnd) padEnd(); // sesi seret sebelumnya belum tertutup → selesaikan dulu
         if (!opts.tf || !picked.size || tf.drag || !v || !v.art || pointers.size) return;
         const box = tfBounds(tfGeometry());
         if (!box) return;
@@ -5311,8 +5313,24 @@
         tf.drag = { type: 'move', box, fresh: true, pad: true, id: e.pointerId, start: rootPoint(e), c: { x: box.x + box.w / 2, y: box.y + box.h / 2 },
           geo: tfGeometry(), T: null, from: { x: e.clientX, y: e.clientY }, moved: false, angle: 0,
           targets: tf.guides ? tfGuideTargets(new Set(tfSelection().map((x) => x.index))) : null };
-        try { view.setPointerCapture(e.pointerId); } catch (err) { /* pointer sudah lepas */ }
+        // Gerak & lepas didengar di tingkat jendela: pointerup di atas toolbar tidak pernah sampai ke kanvas,
+        // sehingga tanpa ini sesi seret bisa tertinggal (kotak & label jarak membeku di tempat lama).
+        const id = e.pointerId;
+        const mv = (ev) => { if (ev.pointerId === id) tfMove(ev); };
+        const up = (ev) => {
+          if (ev.pointerId !== id) return;
+          window.removeEventListener('pointermove', mv, true);
+          window.removeEventListener('pointerup', up, true);
+          window.removeEventListener('pointercancel', up, true);
+          padEnd = null;
+          if (tf.drag && tf.drag.id === id) tfUp(ev);
+        };
+        padEnd = () => up({ pointerId: id });
+        window.addEventListener('pointermove', mv, true);
+        window.addEventListener('pointerup', up, true);
+        window.addEventListener('pointercancel', up, true);
       }
+      let padEnd = null; // penutup sesi seret tombol Geser (cadangan bila pointerup hilang)
 
       /** Menu cepat urutan layer di atas tombol Layer pada toolbar mengambang. */
       let layerMenuSkip = false;

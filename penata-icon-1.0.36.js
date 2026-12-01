@@ -155,7 +155,7 @@
       #kd-modal .kd-pal-picking [data-color-row] [data-action] { pointer-events: auto; }
       #kd-modal .kd-pal-picking [data-color-row]:hover { box-shadow: 0 0 0 2px #2563EB; }
       #kd-modal .kd-pipette .kd-item, #kd-modal .kd-pipette .kd-item * { cursor: crosshair !important; }
-      #kd-modal #kd-ins-view { touch-action: none; cursor: grab; }
+      #kd-modal #kd-ins-view { touch-action: none; cursor: grab; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
       #kd-modal #kd-ins-view.is-panning { cursor: grabbing; }
       #kd-modal #kd-ins-view.kd-ins-picking, #kd-modal #kd-ins-view.kd-ins-picking.is-panning { cursor: crosshair; }
       #kd-modal .kd-sb-region { fill: transparent; stroke: #2563EB; stroke-width: 1px; vector-effect: non-scaling-stroke; pointer-events: all; cursor: pointer; }
@@ -3715,9 +3715,33 @@
         drawTf();
       }
 
+      /* Tekan lama di kanvas (layar sentuh) = daftar bentuk bertumpuk di titik itu, seperti klik kanan di desktop. */
+      let lp = null;
+      function lpCancel() { if (lp) clearTimeout(lp.t); lp = null; }
+      function lpStart(e) {
+        const had = !!lp;
+        lpCancel();
+        if (had || e.pointerType === 'mouse' || !selecting() || opts.edit || mq.on || pointers.size) return; // jari kedua = cubit, bukan tekan lama
+        const id = e.pointerId, x = e.clientX, y = e.clientY;
+        lp = { id, x, y, fired: false, t: setTimeout(() => {
+          if (!lp || lp.id !== id) return;
+          if (tf.drag && tf.drag.id === id && tf.drag.moved) return lpCancel(); // sudah menggeser bentuk
+          if (!stackAt(x, y).length) return lpCancel();
+          lp.fired = true;
+          if (tf.drag && tf.drag.id === id) { tf.drag = null; drawTf(); }
+          pointers.delete(id);
+          down = null;
+          view.classList.remove('is-panning');
+          lastPt = { x, y };
+          try { if (navigator.vibrate) navigator.vibrate(12); } catch (err) { /* tidak didukung */ }
+          openStackMenu(x, y);
+        }, 480) };
+      }
+
       function onDown(e) {
         if (!v) return;
         if (menu) closeMenu();
+        lpStart(e);
         if (e.button === 2 && selecting()) return; // klik kanan = daftar bentuk di titik itu (menu), bukan pilih / geser
         if (opts.edit && ed.tool && edToolDown(e)) return; // Bend / Cut / Erase / Paint
         if (opts.edit && editDown(e)) return; // menyeret titik anchor / handle
@@ -3725,9 +3749,9 @@
         if (opts.sb && sbDown(e)) return;    // klik / seret area shape builder
         // Seleksi kotak / lasso aktif: seret dari mana saja (juga di atas bentuk) = menggambar area;
         // handle ukuran / putar & seret bentuk yang sudah terpilih tetap Transform
-        if (mq.on && selecting() && !pinned() && !(opts.tf && lassoLetsTf(e)) && mqDown(e)) return;
+        if (mq.on && selecting() && !(opts.tf && lassoLetsTf(e)) && mqDown(e)) return;
         if (opts.tf && tfDown(e)) return;    // pindah / ubah ukuran / putar bentuk
-        if (mq.on && selecting() && !pinned() && mqDown(e)) return; // seleksi kotak
+        if (mq.on && selecting() && mqDown(e)) return; // seleksi kotak
         view.setPointerCapture(e.pointerId);
         pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         down = pointers.size === 1 ? { x: e.clientX, y: e.clientY, shift: e.shiftKey || e.metaKey || e.ctrlKey, alt: e.altKey } : null;
@@ -3736,6 +3760,8 @@
       }
 
       function onMove(e) {
+        if (lp && e.pointerId === lp.id && !lp.fired && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 8) lpCancel();
+        if (lp && lp.fired && e.pointerId === lp.id) return;
         if (mq.drag) return mqMove(e);
         if (ed.toolDrag) return edToolMove(e);
         if (ed.drag) return editMove(e);
@@ -3786,6 +3812,11 @@
       }
 
       function onUp(e) {
+        if (lp && e.pointerId === lp.id) {
+          const fired = lp.fired;
+          lpCancel();
+          if (fired) { pointers.delete(e.pointerId); return; } // jari dilepas sesudah daftar terbuka: jangan pilih / geser apa pun
+        }
         if (mq.drag && mqUp(e)) return;
         if (ed.toolDrag && edToolUp(e)) return;
         if (ed.drag && editUp(e)) return;
@@ -3793,9 +3824,7 @@
         if (sb.drag && sbUp(e)) return;
         if (tf.drag && tfUp(e)) return;
         // Mode pilih: klik tanpa menggeser = pilih bagian di bawah kursor
-        if (selecting() && down && pointers.size === 1 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5 && pinned()) {
-          View.toast('Pilihan sedang dikunci — buka gembok di toolbar untuk memilih bentuk lain.');
-        } else if (selecting() && down && pointers.size === 1 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5) {
+        if (selecting() && down && pointers.size === 1 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5) {
           lastPt = { x: e.clientX, y: e.clientY };
           if (down.alt && !opts.tf) behindAt(e.clientX, e.clientY, down.shift || opts.multi);
           else pickAt(e.clientX, e.clientY, down.shift || opts.multi);
@@ -5338,14 +5367,13 @@
         paint: '<path d="M5 13l7-7 6 6-7 7z"/><path d="M18 14c1 1.5 2 2.7 2 3.8a2 2 0 0 1-4 0c0-1.1 1-2.3 2-3.8z" fill="currentColor"/>',
         layers: '<path d="M13 3l8 4-8 4-8-4z"/><path d="M21 11.5l-8 4-8-4" opacity=".9"/><path d="M21 16l-8 4-3-1.5"/><path d="M4 21v-7M1.8 16.2L4 14l2.2 2.2"/>',
         pad: '<path d="M12 3v18M3 12h18"/><path d="M9.5 5.5L12 3l2.5 2.5M9.5 18.5L12 21l2.5-2.5M5.5 9.5L3 12l2.5 2.5M18.5 9.5L21 12l-2.5 2.5"/>',
-        lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="16" r="1.3" fill="currentColor"/>',
-        unlock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.7-1.5"/><circle cx="12" cy="16" r="1.3" fill="currentColor"/>'
+        multi: '<path d="M4 3l7 16 2-6.5L19.5 10z"/><path d="M17 15v6M14 18h6"/>',
+        stack: '<rect x="3" y="3" width="11" height="11" rx="1.5"/><rect x="7" y="7" width="11" height="11" rx="1.5" fill="currentColor" fill-opacity=".15"/><path d="M15 19.5l2.5 2.5 4.5-5"/>'
       };
 
       function paintFloat() {
         if (!floatEl || !v) return;
         const labels = opts.edit && view.clientWidth >= 760; // edit titik: ikon + label bila kanvas cukup lebar; selain itu ikon saja, nama di tooltip
-        if (!picked.size) tf.pin = false; // pilihan kosong = kunci ikut lepas
         const fb = (key, ic, label, title, active, disabled) => `<button type="button" data-ins="fl" data-fl="${key}" title="${label} — ${title}" aria-label="${label}" ${active !== undefined ? `aria-pressed="${!!active}"` : ''} ${disabled ? 'disabled' : ''} ${key === 'pad' ? 'style="touch-action:none;cursor:move"' : ''}
           class="inline-flex items-center justify-center gap-1 h-8 ${labels ? 'px-2' : 'w-8'} rounded-lg text-[11px] font-bold whitespace-nowrap shrink-0 disabled:opacity-30 disabled:cursor-not-allowed ${active ? 'bg-kd-brand text-white' : 'text-kd-ink hover:bg-kd-surface'}"><svg viewBox="0 0 24 24" style="width:16px;height:16px" class="shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${FL_ICONS[ic]}</svg>${labels ? `<span class="max-md:hidden">${label}</span>` : ''}</button>`;
         const sep = '<span class="w-px h-5 bg-kd-line mx-0.5 shrink-0"></span>';
@@ -5380,9 +5408,10 @@
             sep,
             fb('layers', 'layers', 'Urutan layer', 'Pindah posisi layer dengan cepat: paling depan / maju / mundur / paling belakang'),
             fb('pad', 'pad', 'Geser', 'Seret tombol ini untuk menggeser bentuk terpilih tanpa menyentuh bentuknya (Shift = lurus, Ctrl / Cmd = lepas snap)', undefined, !opts.tf),
-            fb('pin', tf.pin ? 'lock' : 'unlock', tf.pin ? 'Buka kunci' : 'Kunci pilihan', tf.pin
-              ? 'Pilihan terkunci: bentuk lain yang tersentuh tidak ikut terpilih / bergeser — klik untuk membuka'
-              : 'Kunci pilihan: hanya bentuk terpilih yang bisa digeser, bentuk lain yang tidak sengaja tersentuh diabaikan', tf.pin, !opts.tf),
+            fb('multi', 'multi', 'Pilih banyak', opts.multi
+              ? 'Aktif: setiap ketukan menambah bentuk ke pilihan, ketuk bentuk terpilih untuk mengurangi — klik untuk mematikan'
+              : 'Pilih banyak: setiap ketukan menambah / mengurangi pilihan (sama seperti Shift+klik)', opts.multi),
+            fb('stack', 'stack', 'Bentuk bertumpuk', 'Daftar bentuk yang bertumpuk di titik terakhir yang diketuk (atas → bawah): centang untuk memilih beberapa sekaligus · di HP: tekan lama di kanvas'),
             sep,
             fb('union', 'union', 'Gabung', 'Union: satukan area semua bentuk terpilih (warna bentuk paling atas)', undefined, !many),
             fb('subtract', 'subtract', 'Kurangi', 'Subtract: bentuk paling bawah dikurangi bentuk di atasnya', undefined, !many),
@@ -5410,11 +5439,12 @@
           return b && openLayerMenu(b);
         }
         if (key === 'pad') return View.toast('Seret tombol ✥ Geser untuk menggeser bentuk terpilih tanpa menyentuhnya.');
-        if (key === 'pin') {
-          tf.pin = !tf.pin && picked.size > 0;
-          paintFloat(); drawTf();
-          return View.toast(tf.pin ? 'Pilihan dikunci — bentuk lain yang tersentuh tidak ikut terpilih / bergeser.' : 'Kunci pilihan dibuka.');
+        if (key === 'multi') {
+          opts.multi = !opts.multi;
+          paintChrome(); drawMarks(); paintFloat();
+          return View.toast(opts.multi ? 'Pilih banyak aktif — ketuk bentuk lain untuk menambah, ketuk bentuk terpilih untuk mengurangi.' : 'Pilih banyak dimatikan.');
         }
+        if (key === 'stack') return openStackAtLast(b);
         if (key === 'edit') { const one = pickedIndices(); return one.length === 1 && enterEdit(one[0]); }
         if (key === 'combine') return tfCombine();
         if (key === 'breakk') return tfBreakApart();
@@ -5939,6 +5969,17 @@
         peek(null);
       }
 
+      /** Tombol Bentuk bertumpuk: daftar di titik ketuk terakhir, atau di tengah bentuk terpilih paling atas. */
+      function openStackAtLast() {
+        let pt = lastPt;
+        if (!pt || !stackAt(pt.x, pt.y).length) {
+          const top = parts.filter((p) => picked.has(p.key)).sort((a, b) => b.index - a.index)[0];
+          if (top) { const r = top.hit.getBoundingClientRect(); pt = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+        }
+        if (!pt || !stackAt(pt.x, pt.y).length) return View.toast('Ketuk dulu area yang bertumpuk, lalu tekan tombol ini (atau tekan lama di kanvas).');
+        openStackMenu(pt.x, pt.y);
+      }
+
       function openStackMenu(x, y) {
         closeMenu();
         const stack = stackAt(x, y);
@@ -5953,7 +5994,7 @@
           const whole = parts.filter((q) => q.index === p.index).every((q) => picked.has(q.key));
           const tag = [k === 0 ? 'paling atas' : k === stack.length - 1 && k ? 'paling bawah' : '', g ? 'grup' : ''].filter(Boolean).join(' · ');
           return `<div class="flex items-center gap-1.5 rounded-lg px-1.5 py-1 hover:bg-kd-surface" data-mi="${p.index}">
-              <input type="checkbox" data-mchk="${p.index}" ${whole ? 'checked' : ''} class="w-4 h-4 shrink-0 accent-[#2563EB] cursor-pointer" aria-label="Tambah / kurangi Bentuk ${p.index + 1} dari pilihan" title="Tambah / kurangi dari pilihan">
+              <input type="checkbox" data-mchk="${p.index}" ${whole ? 'checked' : ''} class="w-5 h-5 shrink-0 accent-[#2563EB] cursor-pointer" aria-label="Tambah / kurangi Bentuk ${p.index + 1} dari pilihan" title="Tambah / kurangi dari pilihan">
               <button type="button" data-mpick="${p.index}" class="flex-1 min-w-0 flex items-center gap-2 text-left">
                 <span class="w-4 h-4 rounded border border-kd-line shrink-0 ${sw ? '' : 'kd-checker'}" style="${sw ? `background:${sw}` : ''}"></span>
                 <span class="truncate font-bold text-kd-ink">Bentuk ${p.index + 1}</span>
@@ -5965,7 +6006,7 @@
         menu.setAttribute('role', 'menu');
         menu.className = 'fixed z-[90] w-[250px] max-h-[60vh] overflow-y-auto rounded-xl border border-kd-line bg-white shadow-xl p-1.5 text-xs';
         menu.innerHTML = `<p class="px-1.5 pt-0.5 pb-1 text-[11px] font-bold text-kd-muted">${stack.length} bentuk di titik ini (atas → bawah)</p>${rows}
-          <p class="px-1.5 pt-1 text-[10px] text-kd-muted">Klik nama = pilih itu saja · centang = tambah ke pilihan · Esc tutup</p>`;
+          <p class="px-1.5 pt-1 text-[10px] text-kd-muted">${opts.multi ? 'Pilih banyak aktif: ketuk nama / centang = tambah / kurangi' : 'Ketuk nama = pilih itu saja · centang = tambah ke pilihan (pilih beberapa sekaligus)'} · Esc / ketuk di luar = tutup</p>`;
         el.appendChild(menu);
         const r = menu.getBoundingClientRect();
         menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - r.width - 8))}px`;
@@ -5975,6 +6016,15 @@
         menu.addEventListener('click', (e) => {
           const pk = e.target.closest('[data-mpick]');
           if (!pk) return;
+          if (opts.multi) {
+            const i2 = Number(pk.dataset.mpick);
+            const all = parts.filter((q) => q.index === i2);
+            const was = all.every((q) => picked.has(q.key));
+            all.forEach((q) => (was ? picked.delete(q.key) : picked.add(q.key)));
+            const c2 = menu.querySelector(`[data-mchk="${i2}"]`);
+            if (c2) c2.checked = !was;
+            return drawMarks();
+          }
           picked.clear();
           selectShape(Number(pk.dataset.mpick));
           cyc = null;
@@ -7588,11 +7638,8 @@
         rot: false,       // mode putar / miring (seperti Inkscape): klik bentuk terpilih sekali lagi untuk ganti
         rotKey: '',       // pilihan saat mode putar aktif; pilihan berubah = kembali ke mode ukuran
         pivot: null,      // titik pusat putar / miring (koordinat ikon); null = tengah kotak
-        alignBy: 'bentuk', // acuan Ratakan / Jarak / Tidy up: 'bentuk' (utuh) | 'bagian' (titik / potongan di dalam bentuk)
-        pin: false        // kunci pilihan (toolbar mengambang): bentuk lain yang tersentuh tidak ikut terpilih / bergeser
+        alignBy: 'bentuk' // acuan Ratakan / Jarak / Tidy up: 'bentuk' (utuh) | 'bagian' (titik / potongan di dalam bentuk)
       };
-      /** Kunci pilihan aktif: hanya bentuk terpilih yang bisa digeser; ketukan di bentuk lain diabaikan. */
-      const pinned = () => opts.tf && tf.pin && picked.size > 0;
       // SVGMatrix → DOMMatrix (SVGMatrix.multiply hanya menerima SVGMatrix)
       const dm = (m) => new DOMMatrix([m.a, m.b, m.c, m.d, m.e, m.f]);
       const TF_HANDLES = [
@@ -7766,7 +7813,7 @@
         const pt = (x, y) => new DOMPoint(x, y).matrixTransform(M);
         const c = [pt(box.x, box.y), pt(box.x + box.w, box.y), pt(box.x + box.w, box.y + box.h), pt(box.x, box.y + box.h)];
         const r = 4 / v.s;
-        const out = [`<path d="M${c.map((q) => `${q.x} ${q.y}`).join('L')}Z" fill="none" stroke="${tf.pin ? '#F59E0B' : '#2563EB'}" stroke-width="${tf.pin ? 2 : 1.5}" ${tf.pin ? 'stroke-dasharray="6 3"' : ''} vector-effect="non-scaling-stroke"/>`];
+        const out = [`<path d="M${c.map((q) => `${q.x} ${q.y}`).join('L')}Z" fill="none" stroke="#2563EB" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`];
         const rotMode = tfRotOn();
         if (rotMode && (!tf.drag || tf.drag.type === 'move' || tf.drag.type === 'pivot')) {
           // Mode putar / miring: panah melengkung di sudut, panah dua arah di tepi, titik pusat bisa digeser
@@ -7848,7 +7895,7 @@
           for (const [name, fx, fy, axis] of TF_SKEW) { const o = at(fx, fy); if (Math.hypot(o.x - p.x, o.y - p.y) < 12) return { type: 'skew', handle: name, fx, fy, axis, box }; }
           const a2 = sp(box.x, box.y), b2 = sp(box.x + box.w, box.y + box.h);
           const inside2 = p.x >= Math.min(a2.x, b2.x) && p.x <= Math.max(a2.x, b2.x) && p.y >= Math.min(a2.y, b2.y) && p.y <= Math.max(a2.y, b2.y);
-          if (inside2) { const under = partUnder(p.x, p.y); if (!under || picked.has(under.key) || tf.pin) return { type: 'move', box }; }
+          if (inside2) { const under = partUnder(p.x, p.y); if (!under || picked.has(under.key)) return { type: 'move', box }; }
           return null;
         }
         const top = sp(box.x + box.w / 2, box.y);
@@ -7862,7 +7909,7 @@
         if (inside) {
           // Area kosong / bolong di dalam kotak: jangan ikut menggeser; bentuk lain yang tampak di situ yang dipilih
           const under = partUnder(p.x, p.y);
-          if (!under || picked.has(under.key) || tf.pin) return { type: 'move', box };
+          if (!under || picked.has(under.key)) return { type: 'move', box };
           return null;
         }
         // Sedikit di luar sudut = putar (seperti Figma)
@@ -7880,11 +7927,11 @@
       function tfDown(e) {
         if (pointers.size) return false;
         tf.measure = null;
+        lastPt = { x: e.clientX, y: e.clientY }; // titik untuk tombol Bentuk bertumpuk
         let hit = tfHit(e);
         let fresh = false;
         // Klik bentuk yang belum terpilih lalu langsung seret = pilih + pindah (seperti Figma)
         if (!hit) {
-          if (pinned()) return false; // pilihan terkunci: bentuk lain tidak ikut terpilih / bergeser
           fresh = true;
           const part = partUnder(e.clientX, e.clientY);
           if (!part) return false;
@@ -7902,7 +7949,7 @@
         }
         const start = rootPoint(e);
         const c = tfRotOn() && (hit.type === 'rotate' || hit.type === 'skew') ? tfPivotOf(hit.box) : { x: hit.box.x + hit.box.w / 2, y: hit.box.y + hit.box.h / 2 };
-        tf.drag = { ...hit, fresh, id: e.pointerId, start, c, geo: tfGeometry(), T: null, from: { x: e.clientX, y: e.clientY }, moved: false, angle: 0,
+        tf.drag = { ...hit, fresh, shift: e.shiftKey, id: e.pointerId, start, c, geo: tfGeometry(), T: null, from: { x: e.clientX, y: e.clientY }, moved: false, angle: 0,
           targets: hit.type === 'move' && tf.guides ? tfGuideTargets(new Set(tfSelection().map((x) => x.index))) : null };
         view.setPointerCapture(e.pointerId);
         return true;
@@ -7997,6 +8044,16 @@
           tfCommit(dr.T, label, dr.geo);
         } else {
           if (dr.pad) View.toast('Seret tombol ✥ Geser untuk menggeser bentuk terpilih tanpa menyentuhnya.');
+          // Pilih banyak / Shift: ketuk bentuk yang sudah terpilih = keluarkan dari pilihan
+          if (dr.type === 'move' && !dr.fresh && !dr.moved && !dr.pad && (opts.multi || dr.shift)) {
+            const part = partUnder(dr.from.x, dr.from.y);
+            if (part && picked.has(part.key)) {
+              withGroup(parts.filter((p2) => p2.index === part.index)).forEach((p2) => picked.delete(p2.key));
+              drawMarks();
+              paintTf();
+              return true;
+            }
+          }
           // Klik sekali lagi pada bentuk yang sudah terpilih = ganti handle ukuran ↔ putar / miring (seperti Inkscape)
           if (dr.type === 'move' && !dr.fresh && !dr.moved) {
             tf.rot = !tfRotOn();

@@ -3627,10 +3627,16 @@ async function loadDesignerVideoProgressAnalytics(designerId) {
               callbacks: {
                 title: (items) => items.length ? `Pekan ${items[0].label}` : '',
                 afterBody: (items) => {
-                  const i = items.length ? items[0].dataIndex : -1;
-                  if (i < 1) return '';
-                  const beda = totalData[i] - totalData[i - 1];
-                  return beda === 0 ? 'Sama dengan pekan lalu' : `${beda > 0 ? '▲ Naik' : '▼ Turun'} ${Math.abs(beda)} icon dari pekan lalu`;
+                  // Baca data TERBARU dari grafik (grafik diperbarui di tempat saat realtime / ganti filter)
+                  if (!items.length) return '';
+                  const i = items[0].dataIndex, ds = items[0].chart.data.datasets;
+                  if (i < 1) return ['', 'Pekan pertama pada rentang ini'];
+                  const banding = (nama, arr) => {
+                    const kini = Number(arr[i]) || 0, lalu = Number(arr[i - 1]) || 0, beda = kini - lalu;
+                    const arah = beda > 0 ? `▲ naik ${beda}` : beda < 0 ? `▼ turun ${-beda}` : '= sama';
+                    return `${nama}: ${arah} (${lalu} → ${kini})`;
+                  };
+                  return ['', 'Dibanding pekan lalu:', banding('Icon dibuat', ds[1].data), banding('Approved', ds[0].data)];
                 }
               }
             }

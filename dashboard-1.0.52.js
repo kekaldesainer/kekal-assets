@@ -6836,7 +6836,7 @@ async function toggleThemeActiveStatus(kategori, newStatus) {
       const vb = klVideoBelum();
       return {
         sub: tersedia ? `${tersedia} tema bisa diklaim hari ini, pilih yang paling Anda kuasai.` : 'Pilih tema, kerjakan dengan rapi, dan laporkan tepat waktu.',
-        ingat: vb ? { html: `Selesaikan <b class="font-semibold">video wajib (${klEsc(klTeks('badge-video-status'))})</b> agar bisa klaim — <u class="underline-offset-4">tonton sekarang</u>`, aksi: 'video' }
+        ingat: vb ? { html: `Selesaikan <b class="font-semibold">video wajib (${klEsc(klTeks('badge-video-status'))})</b> agar bisa klaim, <u class="underline-offset-4">tonton sekarang</u>`, aksi: 'video' }
                   : { html: 'Baca buku dulu untuk membuka klaim, lalu kerjakan di Studio Icon.', aksi: 'buku' },
         aksi: [['klaim', 'fa-layer-group', 'Klaim Tema'], ['studio', 'fa-pen-nib', 'Studio Icon'], ['buku', 'fa-book-open', 'Baca Buku'], ['video', 'fa-circle-play', 'Video Wajib'], ['saya', 'fa-chart-line', 'Dashboard Saya']],
         stat: [['my-dashboard', 'Tema diambil', klAngkaAwal('stat-total-tema'), 'fa-layer-group', 'total tema'], ['my-dashboard', 'Ikon dibuat', klAngkaAwal('stat-total-icon'), 'fa-shapes', 'total ikon'],

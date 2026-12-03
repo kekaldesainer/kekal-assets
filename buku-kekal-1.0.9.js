@@ -805,7 +805,7 @@
     document.addEventListener('visibilitychange', R.onVis);
     window.addEventListener('blur', R.onBlur);
     if (S.status && S.status.aktif && !O.isAdmin) catat(0);   // mulai / lanjutkan sesi
-    if (wajib() && bukuKlaim(R.id)) setTimeout(() => toast('🔖 Buku ini sudah pernah dipakai untuk klaim. Silakan membaca ulang atau berlatih kuis, tetapi bacaannya tidak dihitung untuk klaim baru — pilih buku lain untuk klaim berikutnya.', 'peringatan', 7000), 600);
+    if (wajib() && bukuKlaim(R.id)) setTimeout(() => toast('🔖 Buku ini sudah pernah dipakai untuk klaim. Silakan membaca ulang atau berlatih kuis, tetapi bacaannya tidak dihitung untuk klaim baru, pilih buku lain untuk klaim berikutnya.', 'peringatan', 7000), 600);
   }
 
   function bangunPembaca() {

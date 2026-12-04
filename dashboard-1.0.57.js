@@ -7246,7 +7246,7 @@ async function toggleThemeActiveStatus(kategori, newStatus) {
     window.addEventListener('resize', () => klDdTutup());
 
     // =====================================================================
-    // FILTER STATUS LAPORAN (1.0.47, 1.0.57): Semua · Masih review · Pending · Uploaded · Rejected · Approved · Selesai di Canva
+    // FILTER STATUS LAPORAN (1.0.47, 1.0.57): Semua · Pending · Uploaded · Rejected · Approved · Selesai di Canva
     // =====================================================================
     let klLapFilter = 'semua';
     /** Kelompok status satu laporan — sama dengan label badge di kolom Status. */
@@ -7262,7 +7262,6 @@ async function toggleThemeActiveStatus(kategori, newStatus) {
     const klMasihReview = (p) => Number(p.in_review_count) > 0 && ['pending', 'uploaded'].includes(klStatusKey(p));
     const KL_LAP_FILTER = [
       ['semua', 'Semua', '', () => true],
-      ['review', 'Masih review', '#f59e0b', klMasihReview],
       ['pending', 'Pending', '#94a3b8', (p) => klStatusKey(p) === 'pending'],
       ['uploaded', 'Uploaded', '#38bdf8', (p) => klStatusKey(p) === 'uploaded'],
       ['rejected', 'Rejected', '#f43f5e', (p) => klStatusKey(p) === 'rejected'],

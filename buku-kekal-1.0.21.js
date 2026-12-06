@@ -412,7 +412,7 @@
   .kb-sesi .kb-pg > div{height:100%;background:var(--kb-acc);transition:width .6s}
   .kb-sesi.ok{color:#16a34a}.kb-sesi.ok .kb-pg > div{background:#16a34a}
   .kb-isi{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;scroll-behavior:auto}
-  .kb-teks{max-width:calc(720px / var(--kb-mg,1));margin:0 auto;padding:28px calc(20px * var(--kb-mg,1)) 45vh;font-size:var(--kb-fs,17px);line-height:var(--kb-lh,1.75)}
+  .kb-teks{max-width:calc(720px / var(--kb-mg,1));margin:0 auto;padding:calc(28px * var(--kb-mv,1)) calc(20px * var(--kb-mg,1)) 45vh;font-size:var(--kb-fs,17px);line-height:var(--kb-lh,1.75)}
   .kb-teks h1,.kb-teks h2,.kb-teks h3,.kb-teks h4{font-weight:800;line-height:1.3;margin:1.6em 0 .6em}
   .kb-pemisah{display:flex;justify-content:center;margin:1.8em 0 1.2em;break-inside:avoid;break-before:avoid;pointer-events:none;-webkit-user-select:none;user-select:none}
   .kb-pemisah img,.kb-bk-on .kb-teks .kb-pemisah img{width:min(200px,55%);height:auto;max-height:none;opacity:.62}
@@ -521,7 +521,7 @@
   .kb-kec{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--kb-mute)}
   .kb-kec input{width:110px}
   .kb-pos{margin-left:auto;font-size:11px;color:var(--kb-mute);font-weight:700;white-space:nowrap}
-  @media (max-width:640px){.kb-teks{padding:20px calc(16px * var(--kb-mg,1)) 45vh}.kb-sembunyi-hp{display:none!important}.kb-kec input{width:80px}}
+  @media (max-width:640px){.kb-teks{padding:calc(20px * var(--kb-mv,1)) calc(16px * var(--kb-mg,1)) 45vh}.kb-sembunyi-hp{display:none!important}.kb-kec input{width:80px}}
   `;
   /* ---------- sampul buku ---------- */
   // folder kekal-assets (tempat modul ini dimuat) — untuk file font Bebas Kai (opsional)
@@ -934,12 +934,13 @@
 
   /* ===================== PEMBACA ===================== */
   const PREF_KEY = 'kl_buku_tampilan';
-  const FS_MIN = 12, FS_MAX = 26, MG_MIN = 0.5, MG_MAX = 1.8;
+  const FS_MIN = 12, FS_MAX = 26, MG_MIN = 0.5, MG_MAX = 1.8, MV_MIN = 0.6, MV_MAX = 2.5;
   function pref() {
-    const awal = { tema: 'terang', fs: 17, lh: 1.75, mg: 1, wpm: 0, suara: false };
+    const awal = { tema: 'terang', fs: 17, lh: 1.75, mg: 1, mv: 1, wpm: 0, suara: false };
     let p; try { p = Object.assign(awal, JSON.parse(localStorage.getItem(PREF_KEY)) || {}); } catch (e) { p = awal; }
     p.fs = Math.min(FS_MAX, Math.max(FS_MIN, +p.fs || 17));
     p.mg = Math.min(MG_MAX, Math.max(MG_MIN, +p.mg || 1));
+    p.mv = Math.min(MV_MAX, Math.max(MV_MIN, +p.mv || 1));
     return p;
   }
   function simpanPref() { try { localStorage.setItem(PREF_KEY, JSON.stringify(R.pref)); } catch (e) {} }
@@ -1018,7 +1019,7 @@
         <button class="kb-btn kb-sembunyi-hp" data-kb="penuh" title="Layar penuh"><i class="fa-solid fa-expand"></i></button>
       </div>
       <div class="kb-sesi" data-kb="sesi" style="${S.status && S.status.aktif && !O.isAdmin ? '' : 'display:none'}"></div>
-      <div class="kb-isi" data-kb="isi"><article class="kb-teks" style="--kb-fs:${R.pref.fs}px;--kb-lh:${R.pref.lh};--kb-mg:${R.pref.mg}">${b.gambar && !b.blok.some((x) => x.tipe === 'html') ? `<img src="${esc(b.gambar)}" alt="">` : ''}${isiHtml}</article></div>
+      <div class="kb-isi" data-kb="isi"><article class="kb-teks" style="--kb-fs:${R.pref.fs}px;--kb-lh:${R.pref.lh};--kb-mg:${R.pref.mg};--kb-mv:${R.pref.mv}">${b.gambar && !b.blok.some((x) => x.tipe === 'html') ? `<img src="${esc(b.gambar)}" alt="">` : ''}${isiHtml}</article></div>
       <div class="kb-bar bawah">
         <button class="kb-btn" data-kb="play" title="Gulir otomatis"><i class="fa-solid fa-play"></i> <span class="kb-sembunyi-hp">Play</span></button>
         <button class="kb-btn ${R.pref.suara ? 'on' : ''}" data-kb="suara" title="Dibacakan suara (kecepatan normal)"><i class="fa-solid fa-volume-high"></i></button>
@@ -1127,6 +1128,7 @@
   }
 
   function namaMg(v) { return v <= 0.75 ? 'Sempit · ' + Math.round(v * 100) + '%' : v >= 1.25 ? 'Lebar · ' + Math.round(v * 100) + '%' : Math.round(v * 100) + '%'; }
+  function namaMv(v) { return v <= 0.8 ? 'Sempit · ' + Math.round(v * 100) + '%' : v >= 1.3 ? 'Lebar · ' + Math.round(v * 100) + '%' : Math.round(v * 100) + '%'; }
   function popTampilan() {
     tutupPop();
     const p = document.createElement('div');
@@ -1137,9 +1139,12 @@
         <h4>Ukuran huruf <span class="kb-nilai" data-fs-t>${R.pref.fs}px</span></h4>
         <div class="kb-geser"><button data-fs-l="-1" title="Perkecil" aria-label="Perkecil huruf">A−</button><input type="range" data-fs-r min="${FS_MIN}" max="${FS_MAX}" step="0.5" value="${R.pref.fs}" aria-label="Ukuran huruf"><button data-fs-l="1" title="Perbesar" aria-label="Perbesar huruf">A+</button></div>
         <div class="kb-opsi">${[[13, 'A--'], [15, 'A-'], [17, 'A'], [19, 'A+'], [22, 'A++']].map(([v, t]) => `<button data-f="${v}" class="${R.pref.fs === v ? 'on' : ''}">${t}</button>`).join('')}</div>
-        <h4>Jarak tepi <span class="kb-nilai" data-mg-t>${namaMg(R.pref.mg)}</span></h4>
-        <div class="kb-geser"><button data-mg-l="-0.1" title="Tepi lebih sempit" aria-label="Tepi lebih sempit"><i class="fa-solid fa-left-right"></i></button><input type="range" data-mg-r min="${MG_MIN}" max="${MG_MAX}" step="0.1" value="${R.pref.mg}" aria-label="Jarak tepi"><button data-mg-l="0.1" title="Tepi lebih lebar" aria-label="Tepi lebih lebar"><i class="fa-solid fa-right-left"></i></button></div>
+        <h4>Jarak kiri-kanan <span class="kb-nilai" data-mg-t>${namaMg(R.pref.mg)}</span></h4>
+        <div class="kb-geser"><button data-mg-l="-0.1" title="Tepi lebih sempit" aria-label="Tepi lebih sempit">−</button><input type="range" data-mg-r min="${MG_MIN}" max="${MG_MAX}" step="0.1" value="${R.pref.mg}" aria-label="Jarak tepi"><button data-mg-l="0.1" title="Tepi lebih lebar" aria-label="Tepi lebih lebar">+</button></div>
         <div class="kb-opsi">${[[0.6, 'Sempit'], [1, 'Normal'], [1.4, 'Lebar']].map(([v, t]) => `<button data-m="${v}" class="${R.pref.mg === v ? 'on' : ''}">${t}</button>`).join('')}</div>
+        <h4>Jarak atas-bawah <span class="kb-nilai" data-mv-t>${namaMv(R.pref.mv)}</span></h4>
+        <div class="kb-geser"><button data-mv-l="-0.1" title="Atas-bawah lebih sempit" aria-label="Atas-bawah lebih sempit">−</button><input type="range" data-mv-r min="${MV_MIN}" max="${MV_MAX}" step="0.1" value="${R.pref.mv}" aria-label="Jarak atas-bawah"><button data-mv-l="0.1" title="Atas-bawah lebih lebar" aria-label="Atas-bawah lebih lebar">+</button></div>
+        <div class="kb-opsi">${[[0.7, 'Sempit'], [1, 'Normal'], [1.6, 'Lebar']].map(([v, t]) => `<button data-v="${v}" class="${R.pref.mv === v ? 'on' : ''}">${t}</button>`).join('')}</div>
         <h4>Jarak baris</h4>
         <div class="kb-opsi">${[[1.55, 'Rapat'], [1.75, 'Normal'], [2.05, 'Lega']].map(([v, t]) => `<button data-l="${v}" class="${R.pref.lh === v ? 'on' : ''}">${t}</button>`).join('')}</div>
         ${R.bk && R.bk.aktif ? `<h4>Penunjuk kata saat Play</h4>
@@ -1152,7 +1157,7 @@
     const terapkan = (segera) => {
       if (posTahan == null) posTahan = posisiSekarang();
       const art = R.el.querySelector('.kb-teks');
-      art.style.setProperty('--kb-fs', R.pref.fs + 'px'); art.style.setProperty('--kb-lh', R.pref.lh); art.style.setProperty('--kb-mg', R.pref.mg);
+      art.style.setProperty('--kb-fs', R.pref.fs + 'px'); art.style.setProperty('--kb-lh', R.pref.lh); art.style.setProperty('--kb-mg', R.pref.mg); art.style.setProperty('--kb-mv', R.pref.mv);
       clearTimeout(tTata);
       const jalan = () => {
         if (!R) return;
@@ -1166,6 +1171,8 @@
     const segarkanLabel = () => {
       const t1 = p.querySelector('[data-fs-t]'); if (t1) t1.textContent = R.pref.fs + 'px';
       const t2 = p.querySelector('[data-mg-t]'); if (t2) t2.textContent = namaMg(R.pref.mg);
+      const t3 = p.querySelector('[data-mv-t]'); if (t3) t3.textContent = namaMv(R.pref.mv);
+      p.querySelectorAll('[data-v]').forEach((x) => x.classList.toggle('on', +x.dataset.v === R.pref.mv));
       p.querySelectorAll('[data-f]').forEach((x) => x.classList.toggle('on', +x.dataset.f === R.pref.fs));
       p.querySelectorAll('[data-m]').forEach((x) => x.classList.toggle('on', +x.dataset.m === R.pref.mg));
     };
@@ -1174,6 +1181,7 @@
       const r = e.target;
       if (r.matches('[data-fs-r]')) R.pref.fs = Math.min(FS_MAX, Math.max(FS_MIN, bulat(+r.value, 2)));
       else if (r.matches('[data-mg-r]')) R.pref.mg = Math.min(MG_MAX, Math.max(MG_MIN, bulat(+r.value, 10)));
+      else if (r.matches('[data-mv-r]')) R.pref.mv = Math.min(MV_MAX, Math.max(MV_MIN, bulat(+r.value, 10)));
       else return;
       segarkanLabel(); terapkan(false);
     });
@@ -1186,6 +1194,8 @@
       if (b.dataset.fsL) R.pref.fs = Math.min(FS_MAX, Math.max(FS_MIN, bulat(R.pref.fs + +b.dataset.fsL, 2)));
       if (b.dataset.l) R.pref.lh = +b.dataset.l;
       if (b.dataset.m) R.pref.mg = +b.dataset.m;
+      if (b.dataset.v) R.pref.mv = +b.dataset.v;
+      if (b.dataset.mvL) R.pref.mv = Math.min(MV_MAX, Math.max(MV_MIN, bulat(R.pref.mv + +b.dataset.mvL, 10)));
       if (b.dataset.mgL) R.pref.mg = Math.min(MG_MAX, Math.max(MG_MIN, bulat(R.pref.mg + +b.dataset.mgL, 10)));
       terapkan(true); render();
     });
@@ -1476,7 +1486,9 @@
     const H = Math.max(320, ih - 30);
     const W = Math.max(260, Math.floor(Math.min((iw - 2 * 66) / 2, H * 0.76)));
     const mg = (R.pref && R.pref.mg) || 1;
-    const padX = Math.round(Math.max(10, Math.min(W * 0.2, Math.max(22, Math.min(46, W * 0.085)) * mg))), padT = 38, padB = 40;
+    const padX = Math.round(Math.max(10, Math.min(W * 0.2, Math.max(22, Math.min(46, W * 0.085)) * mg)));
+    const mv = (R.pref && R.pref.mv) || 1, vMax = Math.round(H * 0.2);
+    const padT = Math.round(Math.min(vMax, Math.max(26, 38 * mv))), padB = Math.round(Math.min(vMax, Math.max(26, 40 * mv)));
     Object.assign(bk, { W, H, padX, cw: W - 2 * padX, jh: H - padT - padB });
     const st = bk.buku.style;
     st.width = 2 * W + 'px'; st.height = H + 'px';

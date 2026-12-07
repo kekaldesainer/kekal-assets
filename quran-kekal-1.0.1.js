@@ -261,7 +261,12 @@
   .qk.penuh .qk-sisi{background:rgba(255,255,255,.07);border-color:rgba(200,160,106,.26);color:#e2c99c}
   .qk.penuh .qk-pemutar .ket{color:#e2d2b4}.qk.penuh .qk-pemutar .ket .qk-ik{color:#c8a06a}
   .qk.penuh .qk-bulat{background:#c8a06a;color:#1c140c}
-  .qk.penuh .qk-nav{background:rgba(60,45,28,.85);color:#f3e6cc}
+  .qk.penuh .qk-nav{background:rgba(60,45,28,.85);color:#f3e6cc;transition:opacity .3s ease}
+  /* layar penuh: bilah tombol melayang di bawah & sembunyi otomatis; mushaf memakai seluruh layar */
+  .qk.penuh .qk-panggung{padding:4px}
+  .qk.penuh .qk-pemutar{position:absolute;left:0;right:0;bottom:0;z-index:25;padding-bottom:max(8px,env(safe-area-inset-bottom));box-shadow:0 -14px 30px -12px rgba(0,0,0,.6);transition:transform .38s cubic-bezier(.2,.8,.25,1),opacity .3s ease}
+  .qk.penuh.bilah-sembunyi .qk-pemutar{transform:translateY(105%);opacity:0;pointer-events:none}
+  .qk.penuh.bilah-sembunyi .qk-nav{opacity:0;pointer-events:none}
   .qk.penuh .qk-buka::before,.qk.penuh .qk-geserlapis>.qk-hal{box-shadow:0 22px 44px rgba(0,0,0,.6)}
   .qk.penuh .qk-muat{color:#d9c3a0}
   .qk:fullscreen{width:100%;height:100%}
@@ -569,7 +574,8 @@
     const lebar = pg.clientWidth, tinggi = pg.clientHeight;
     const hp = lebar < 640;
     const dua = !hp && lebar > tinggi * 1.05 && lebar >= 860;
-    const padX = hp ? 30 : dua ? 88 : 110, padY = hp ? 14 : 20;
+    const penuh = Q.el.classList.contains('penuh');
+    const padX = hp ? 30 : penuh ? 40 : dua ? 88 : 110, padY = penuh ? 8 : hp ? 14 : 20;
     const rasio = 0.655;    // lebar : tinggi halaman mushaf Madinah
     // halaman selalu muat utuh di layar: dibatasi tinggi maupun lebar panggung
     let h = tinggi - padY, w = h * rasio;
@@ -937,7 +943,25 @@
     else Q.el.classList.add('penuh');
     Q.el.classList.toggle('semu', !!Q.semu && !asli);
     const b = Q.el.querySelector('[data-qk="penuh"]');
+    if (Q.el.classList.contains('penuh')) { if (!Q.sudahPenuh) { Q.sudahPenuh = true; tampilBilah(); } }
+    else { Q.sudahPenuh = false; clearTimeout(Q.tSembunyi); Q.el.classList.remove('bilah-sembunyi'); }
     if (b) { const on = Q.el.classList.contains('penuh'); b.innerHTML = ik(on ? 'kecil' : 'layar'); b.title = on ? 'Keluar layar penuh' : 'Layar penuh'; b.setAttribute('aria-label', b.title); }
+  }
+  // bilah tombol di layar penuh: muncul saat area kosong diketuk, sembunyi lagi setelah 3 detik tanpa aktivitas
+  function jadwalSembunyi() {
+    if (!Q) return; clearTimeout(Q.tSembunyi);
+    if (!Q.el.classList.contains('penuh')) return;
+    Q.tSembunyi = setTimeout(() => {
+      if (!Q || !Q.el.classList.contains('penuh')) return;
+      const sibuk = Q.el.querySelector('.qk-roda:not(.keluar), .qk-menu.laju:not(.keluar), .qk-tirai:not(.keluar)') || (Q.el.querySelector('.qk-pemutar') || document.body).contains(document.activeElement) && document.activeElement.tagName === 'SELECT';
+      if (sibuk) return jadwalSembunyi();
+      Q.el.classList.add('bilah-sembunyi');
+    }, 3000);
+  }
+  function tampilBilah() { if (!Q) return; Q.el.classList.remove('bilah-sembunyi'); jadwalSembunyi(); }
+  function ketukKosong() {
+    if (!Q || !Q.el.classList.contains('penuh')) return;
+    if (Q.el.classList.contains('bilah-sembunyi')) tampilBilah(); else { clearTimeout(Q.tSembunyi); Q.el.classList.add('bilah-sembunyi'); }
   }
   async function aturPenuh(mau) {
     const on = Q.el.classList.contains('penuh');
@@ -1074,12 +1098,22 @@
     const bidangW = isi.clientWidth, barisH = isi.clientHeight / 15;
     const baris = [...isi.querySelectorAll('.qk-baris')];
     isi.style.setProperty('--qk-fs', '100px');
-    const lebar = baris.map((b) => { b.classList.remove('penuh'); return b.scrollWidth; });
+    // lebar asli isi baris = tepi kiri kata paling kiri s.d. tepi kanan kata paling kanan
+    // (scrollWidth keliru untuk baris rata tengah yang meluber ke dua sisi)
+    const lebar = baris.map((b) => {
+      b.classList.remove('penuh');
+      let L = Infinity, R = -Infinity;
+      for (const c of b.children) { L = Math.min(L, c.offsetLeft); R = Math.max(R, c.offsetLeft + c.offsetWidth); }
+      return R > L ? R - L : 0;
+    });
     const maks = Math.max(1, ...lebar);
     const halAwal = isi.classList.contains('awal');
     let fs = Math.min(100 * bidangW / maks * (halAwal ? 0.78 : 0.995), barisH * (halAwal ? 0.62 : 0.74));
     isi.style.setProperty('--qk-fs', fs.toFixed(2) + 'px');
-    baris.forEach((b, i) => { if (!halAwal && lebar[i] * fs / 100 >= bidangW * 0.8) b.classList.add('penuh'); });
+    // baris yang lebarnya < 90% bidang teks tidak direntangkan (rata tengah) agar tidak renggang;
+    // baris penutup surah (berisi tanda akhir ayat terakhir) selalu rata tengah, tidak direntangkan
+    const akhirSurah = (b) => [...b.querySelectorAll('.qk-k.end')].some((x) => { const [ss, aa] = String(x.dataset.a).split(':').map(Number); return SURAH[ss - 1] && aa === SURAH[ss - 1].ayat; });
+    baris.forEach((b, i) => { if (!halAwal && lebar[i] * fs / 100 >= bidangW * 0.9 && !akhirSurah(b)) b.classList.add('penuh'); });
     if (halAwal) { isi.style.gridTemplateRows = `repeat(${isi.children.length},${(barisH * 1.15).toFixed(1)}px)`; }
     sambungKata(hal);
   }
@@ -1769,8 +1803,11 @@
     setTimeout(denyut, 600);
     el.querySelectorAll('.qk-pemutar select').forEach((x) => pilKan(x, x.dataset.label));
 
+    // aktivitas di bilah tombol menunda sembunyi otomatis
+    el.addEventListener('pointerdown', (e) => { if (e.target.closest('.qk-pemutar, .qk-roda, .qk-menu.laju, .qk-tirai')) jadwalSembunyi(); }, true);
     el.addEventListener('click', (e) => {
       if (Q.baruSeret && Date.now() - Q.baruSeret < 400) return;
+      const adaMenu = !!Q.el.querySelector('.qk-menu:not(.keluar), .qk-roda:not(.keluar)');
       const kata = e.target.closest('.qk-k');
       if (kata && kata.closest('.qk-buka')) {
         e.stopPropagation();
@@ -1789,7 +1826,13 @@
         sl.value = String(jenis === 'juz' ? (dh ? dh.juz : AWAL_JUZ.filter((x) => x <= hp).length) : hp);
         return bukaRoda(sl, kartu);
       }
-      const b = e.target.closest('[data-qk]'); if (!b || b.tagName === 'SELECT' || b.tagName === 'INPUT') return;
+      const b = e.target.closest('[data-qk]');
+      if (!b) {
+        // ketukan di area kosong mushaf (bukan ayat/tombol) memunculkan bilah tombol di layar penuh
+        if (!adaMenu && !e.target.closest('.qk-pemutar, .qk-menu, .qk-roda, .qk-tirai, .qk-lembaran, .qk-rentang, .qk-toast, button, select, input, label')) ketukKosong();
+        return;
+      }
+      if (b.tagName === 'SELECT' || b.tagName === 'INPUT') return;
       const k = b.dataset.qk;
       if (k === 'berikut') return balik(1);
       if (k === 'sebelum') return balik(-1);
@@ -2178,7 +2221,7 @@
     tutup() {
       if (!Q) return;
       berhenti(true);
-      clearInterval(Q.jadwalDenyut);
+      clearInterval(Q.jadwalDenyut); clearTimeout(Q.tSembunyi);
       try { if (Q.el.classList.contains('penuh')) aturPenuh(false); } catch (e) {}
       document.removeEventListener('fullscreenchange', Q.ubahPenuh);
       document.removeEventListener('webkitfullscreenchange', Q.ubahPenuh);

@@ -164,7 +164,16 @@
   .qk-judul::before,.qk-judul::after{content:'۞';position:absolute;top:50%;transform:translateY(-50%);font-size:.8em;color:var(--qk-coklat);opacity:.8}
   .qk-judul::before{right:4%}.qk-judul::after{left:4%}
   .qk-bism{display:flex;align-items:center;justify-content:center;font-family:'Amiri Quran','Amiri',serif;font-size:calc(var(--qk-fs) * .86);color:#2b2118;direction:rtl}
-  .qk-pita{position:absolute;top:-4px;z-index:4;width:16px;height:13%;background:linear-gradient(#b02020,#8c1616);clip-path:polygon(0 0,100% 0,100% 100%,50% 86%,0 100%);box-shadow:0 2px 4px rgba(0,0,0,.25)}
+  /* pita penanda terakhir dibaca: di pojok atas pita bingkai (ganjil kiri, genap kanan) agar tidak menutupi ayat */
+  .qk-pita{position:absolute;top:-3px;z-index:4;width:calc(var(--qk-tebal) * .72);height:15%;overflow:hidden;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
+  /* digeser ke dalam sampai tepat sebelum bidang teks (sebagian di area putih) */
+  .qk-pita.kiri{left:calc(var(--qk-tepi) + var(--qk-tebal) * .28 + var(--qk-ruang) - 1px)}.qk-pita.kanan{right:calc(var(--qk-tepi) + var(--qk-tebal) * .28 + var(--qk-ruang) - 1px)}
+  .qk-pita i{position:absolute;inset:0;background:linear-gradient(90deg,#8c1616 0,#b42424 35%,#c63030 50%,#a51d1d 70%,#7c1212 100%);clip-path:polygon(0 0,100% 0,100% 100%,50% 84%,0 100%)}
+  .qk-pita i::after{content:'';position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(rgba(0,0,0,.35),transparent)}
+  .qk-pita.turun i{animation:qk-pita-turun 1.15s cubic-bezier(.25,.75,.3,1.08) both}
+  .qk-pita.naik i{animation:qk-pita-naik .55s cubic-bezier(.5,0,.75,.4) both}
+  @keyframes qk-pita-turun{0%{transform:translateY(-102%)}100%{transform:translateY(0)}}
+  @keyframes qk-pita-naik{0%{transform:translateY(0)}100%{transform:translateY(-102%)}}
   .qk-hizb{position:absolute;z-index:3;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.05em;width:calc(var(--qk-tebal) * 1.45);padding:.45em 0;background:#f6edd6;border:1.5px solid var(--qk-coklat);border-radius:46% / 18%;color:#3b2512;font-family:'Amiri',serif;font-weight:700;font-size:calc(var(--qk-tebal) * .3);line-height:1.15;text-align:center;box-shadow:0 0 0 2px #f6edd6,0 0 0 3px var(--qk-coklat);cursor:help}
   .qk-hizb.kanan{right:calc(var(--qk-tepi) + var(--qk-tebal) * .5 - var(--qk-tebal) * .725)}
   .qk-hizb.kiri{left:calc(var(--qk-tepi) + var(--qk-tebal) * .5 - var(--qk-tebal) * .725)}
@@ -1138,7 +1147,12 @@
     Q.el.querySelectorAll('.qk-pita').forEach((x) => x.remove());
     if (Q.terakhir) {
       const s = Q.el.querySelector(`.qk-k[data-a="${Q.terakhir.k}"]`);
-      if (s) { const hal = s.closest('.qk-hal'); const pt = document.createElement('div'); pt.className = 'qk-pita'; pt.title = 'Terakhir dibaca: ' + labelAyat(Q.terakhir.k); pt.style.right = '22%'; hal.appendChild(pt); }
+      if (s) {
+        const hal = s.closest('.qk-hal'), ganjil = +hal.dataset.hal % 2 === 1;
+        const pt = document.createElement('div'); pt.className = 'qk-pita ' + (ganjil ? 'kiri' : 'kanan') + (Q.pitaTurun ? ' turun' : '');
+        pt.title = 'Terakhir dibaca: ' + labelAyat(Q.terakhir.k); pt.innerHTML = '<i></i>'; hal.appendChild(pt);
+      }
+      Q.pitaTurun = false;
     }
     segarkanRentang();
   }
@@ -1324,7 +1338,7 @@
       <button data-m="terjemah"><span>${ik('buku')}</span>Lihat terjemahan</button>
       <button data-m="dengar"><span>${ik('suara')}</span>Dengarkan ayat ini</button>
       <button data-m="ulang"><span>${ik('ulang')}</span>Putar berulang dari ayat ini</button>
-      <button data-m="terakhir"><span>${ik('penanda')}</span>Tandai terakhir dibaca</button>
+      ${Q.terakhir && Q.terakhir.k === k ? `<button data-m="hapus-penanda"><span>${ik('penanda')}</span>Hapus penanda terakhir dibaca</button>` : `<button data-m="terakhir"><span>${ik('penanda')}</span>Tandai terakhir dibaca</button>`}
       ${modeAkhir ? '' : `<button data-m="awal"><span>${ik('awal')}</span>Tandai ayat awal hafalan</button>`}`;
     Q.el.appendChild(m);
     const kotak = Q.el.getBoundingClientRect();
@@ -1339,12 +1353,26 @@
       if (aksi === 'terjemah') return bukaTerjemah(k);
       if (aksi === 'dengar') return putar({ awal: k, akhir: k, tiapAyat: 1, rentang: 1, jeda: 0 });
       if (aksi === 'ulang') return bukaPengulangan({ awal: k, akhir: Q.rentang && urut(Q.rentang.akhir) >= urut(k) ? Q.rentang.akhir : k });
-      if (aksi === 'terakhir') { Q.terakhir = { k, t: Date.now() }; tulisSimpan(); tandaiSemua(); segarkanAtas(); toast('Ditandai: terakhir dibaca ' + labelAyat(k), 0, 'penanda'); if (O.onTerakhir) O.onTerakhir(k); return; }
+      if (aksi === 'terakhir') { Q.terakhir = { k, t: Date.now() }; Q.pitaTurun = true; tulisSimpan(); tandaiSemua(); segarkanAtas(); toast('Ditandai: terakhir dibaca ' + labelAyat(k), 0, 'penanda'); if (O.onTerakhir) O.onTerakhir(k); return; }
+      if (aksi === 'hapus-penanda') { hapusPenanda(); return; }
       if (aksi === 'awal') { tutupLembar(true); Q.rentang = null; Q.pilihAwal = k; Q.dipilih = null; tulisSimpan(); tandaiSemua(); segarkanPemutar(); return; }
       if (aksi === 'akhir') tetapkanAkhir(k);
     });
   }
 
+  // pita ditarik naik perlahan, lalu penanda dihapus
+  function hapusPenanda() {
+    const selesai = () => { Q.terakhir = null; tulisSimpan(); tandaiSemua(); segarkanAtas(); toast('Penanda terakhir dibaca dihapus', 0, 'penanda'); if (O.onTerakhir) O.onTerakhir(null); };
+    const pt = Q.el.querySelector('.qk-pita');
+    if (!pt || kurangiGerak()) return selesai();
+    pt.classList.remove('turun'); pt.classList.add('naik'); setTimeout(() => { if (Q) selesai(); }, 560);
+  }
+  // dipakai aplikasi induk: penanda dari database (tanpa memanggil onTerakhir lagi)
+  function aturTerakhir(k, animasi) {
+    const lama = Q.terakhir ? Q.terakhir.k : null; if ((k || null) === lama) return;
+    Q.terakhir = k ? { k, t: Date.now() } : null; Q.pitaTurun = !!(k && animasi);
+    tulisSimpan(); tandaiSemua(); segarkanAtas();
+  }
   async function bukaTerjemah(k) {
     const t = document.createElement('div'); t.className = 'qk-tirai';
     t.innerHTML = `<div class="qk-kotak"><h4><span>${ik('buku')}${esc(labelAyat(k))}</span><button class="tutup" aria-label="Tutup">${ik('tutup')}</button></h4><div class="qk-isi-tj"><div class="qk-muat" style="position:static;padding:20px"><i></i> Memuat terjemahan…</div></div></div>`;
@@ -2214,6 +2242,7 @@
     keAyat: (k) => Q && keAyat(k),
     rentang: () => (Q && Q.rentang ? Object.assign({}, Q.rentang) : null),
     terakhir: () => (Q && Q.terakhir ? Q.terakhir.k : null),
+    aturTerakhir: (k, animasi) => Q && aturTerakhir(k, animasi),
     labelAyat: (k) => labelAyat(k),
     /** Elemen tempat dialog aplikasi induk dipasang (mushaf sedang layar penuh → di dalam mushaf). */
     lapisan: () => (Q && Q.el.classList.contains('penuh') ? Q.el : null),

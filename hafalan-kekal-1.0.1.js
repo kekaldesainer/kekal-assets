@@ -832,13 +832,42 @@
       await window.KekalQuran.buka(tetap.querySelector('.hf-mushaf-isi'), {
         tinggi: '100%',
         ayat: H.peserta && H.peserta.posisi_akhir ? ayatBerikut(H.peserta.posisi_akhir) : undefined,
-        onRentang: (r) => { if (!aktif()) return peringatan('Belum terdaftar', 'Daftar program hafalan dulu di tab Hafalan saya.'); bukaSetor(r); }
+        onRentang: (r) => { if (!aktif()) return peringatan('Belum terdaftar', 'Daftar program hafalan dulu di tab Hafalan saya.'); bukaSetor(r); },
+        onTerakhir: simpanPenanda
       });
+      muatPenanda();
       if (H && H.tab === 'mushaf') keTengahMushaf();
     } catch (e) {
       tetap.querySelector('.hf-mushaf').innerHTML = `<div class="hf-pesan salah">${ik('awas')}<span>${esc(e.message || 'Mushaf gagal dimuat.')}</span></div>`;
       tetap.remove();
     }
+  }
+
+  /* ---------- penanda "terakhir dibaca": 1 baris per pengguna di quran_penanda ----------
+   * Memindah penanda = baris yang sama diubah (upsert), tidak menambah baris.
+   * Menghapus penanda = baris dihapus. Penyimpanan ditunda 700 md agar pindah-pindah cepat
+   * hanya menghasilkan satu tulisan ke database. */
+  let tPenanda = 0, penandaDb = undefined;
+  async function muatPenanda() {
+    if (!sb() || !O.userId || !window.KekalQuran) return;
+    try {
+      const r = await q(sb().from('quran_penanda').select('ayat').eq('user_id', O.userId).maybeSingle());
+      penandaDb = r ? r.ayat : null;
+      if (penandaDb) window.KekalQuran.aturTerakhir(penandaDb);
+      else { const lokal = window.KekalQuran.terakhir(); if (lokal) simpanPenanda(lokal); }   // pindahkan penanda lama di perangkat ini ke database
+    } catch (e) { console.warn('[hafalan] penanda belum bisa dimuat:', e && e.message); }
+  }
+  function simpanPenanda(k) {
+    if (!sb() || !O.userId) return;
+    clearTimeout(tPenanda);
+    tPenanda = setTimeout(async () => {
+      if (k === penandaDb) return;
+      try {
+        if (k) await q(sb().from('quran_penanda').upsert({ user_id: O.userId, ayat: k, diubah: new Date().toISOString() }, { onConflict: 'user_id' }));
+        else await q(sb().from('quran_penanda').delete().eq('user_id', O.userId));
+        penandaDb = k || null;
+      } catch (e) { console.warn('[hafalan] penanda gagal disimpan:', e && e.message); }
+    }, 700);
   }
 
   /* =====================================================================

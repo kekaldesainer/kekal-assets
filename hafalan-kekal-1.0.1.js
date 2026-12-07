@@ -508,7 +508,7 @@
   async function klikHariIni(e) {
     const b = e.target.closest('[data-hf]'); if (!b || H.tab !== 'hari') return;
     const a = b.dataset.hf;
-    if (a === 'setor') return bukaSetor();
+    if (a === 'setor') { const ak = statusHariIni().akhir; return bukaSetor(ak && ak.status === 'ulangi' ? rentangDari(ak) : undefined); }
     if (a === 'uzur') return bukaUzur();
     if (a === 'wa') { const s = H.setoran.find((x) => String(x.id) === b.dataset.id); if (s) bukaWa(s); return; }
     if (a === 'hapus-uzur') {
@@ -826,6 +826,7 @@
       const b = e.target.closest('[data-hf]'); if (!b) return;
       if (b.dataset.hf === 'dengar') return putarRekaman(b);
       if (b.dataset.hf === 'wa') { const s = H.setoran.find((x) => String(x.id) === b.dataset.id); if (s) bukaWa(s); return; }
+      if (b.dataset.hf === 'setor-ulang') { const s = H.setoran.find((x) => String(x.id) === b.dataset.id); if (s) bukaSetor(rentangDari(s)); return; }
       if (b.dataset.hf === 'batal-setor') {
         if (!window.confirm('Batalkan setoran yang masih menunggu ini? Rekamannya ikut dihapus.')) return;
         const s = H.setoran.find((x) => String(x.id) === b.dataset.id);
@@ -844,11 +845,19 @@
       }
     };
   }
+  const rentangDari = (s) => ({ awal: s.awal, akhir: s.akhir, label: s.label });
+  /** Setoran yang diminta ulang & belum disusul setoran baru untuk ayat yang sama → bisa dikoreksi. */
+  function bisaSetorUlang(s) {
+    if (s.status !== 'ulangi' || !aktif()) return false;
+    const t = Date.parse(s.dikirim_pada) || 0;
+    return !H.setoran.some((x) => x.id !== s.id && x.awal === s.awal && x.akhir === s.akhir && (Date.parse(x.dikirim_pada) || 0) > t);
+  }
   function barisSetoranSaya(s) {
     return `<div class="hf-baris" data-setoran="${s.id}" style="align-items:flex-start"><div class="isi"><b>${esc(s.label)} <span style="font-weight:600;color:#64748b">· ${s.jumlah_ayat} ayat</span></b>
       <small>${esc(labelTgl(s.tanggal, true))} · ${labelJam(s.dikirim_pada)} WIB${s.diperiksa_nama ? ' · diperiksa ' + esc(s.diperiksa_nama) : ''}</small>
       ${s.alasan ? `<small style="color:${s.status === 'ulangi' ? '#b91c1c' : '#334155'}"><b>Catatan admin:</b> ${esc(s.alasan)}</small>` : ''}
       <div class="hf-aksi" style="margin-top:6px">${s.audio_path && !s.audio_dihapus ? `<button class="hf-btn kecil" data-hf="dengar" data-path="${esc(s.audio_path)}">${ik('putar')}Dengarkan</button>` : '<span class="hf-ket" style="margin:0">Rekaman sudah dihapus</span>'}
+      ${bisaSetorUlang(s) ? `<button class="hf-btn utama kecil" data-hf="setor-ulang" data-id="${s.id}">${ik('mik')}Perbaiki &amp; setor ulang</button>` : ''}
       <button class="hf-btn kecil" data-hf="wa" data-id="${s.id}">${ik('wa')}WhatsApp</button>
       ${s.status === 'menunggu' ? `<button class="hf-btn kecil merah" data-hf="batal-setor" data-id="${s.id}">Batalkan</button>` : ''}</div></div>
       <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">${chipStatus(s)}${chipWaktu(s)}</div></div>`;

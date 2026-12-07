@@ -94,20 +94,39 @@
   .qk-tb:disabled{opacity:.45;cursor:default}
   .qk-lanjut{margin-left:auto}
   .qk-panggung{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;padding:10px 44px;overflow:hidden;touch-action:pan-y pinch-zoom}
-  .qk-buka{display:flex;flex-direction:row-reverse;justify-content:center;align-items:flex-start;gap:0;filter:drop-shadow(0 10px 22px rgba(60,40,10,.18))}
+  .qk-buka{position:relative;isolation:isolate;display:flex;flex-direction:row-reverse;justify-content:center;align-items:flex-start;gap:0}
+  .qk-buka::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:2px;box-shadow:0 10px 22px rgba(60,40,10,.18);pointer-events:none}
   .qk-geserlapis{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}
-  .qk-geserlapis>.qk-hal{position:absolute!important;left:0;top:0;filter:drop-shadow(0 10px 22px rgba(60,40,10,.18))}
+  .qk-geserlapis>.qk-hal{position:absolute!important;left:0;top:0;box-shadow:0 10px 22px rgba(60,40,10,.18)}
   .qk-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:34px;height:34px;border-radius:50%;border:0;background:#3f3a35;color:#fff;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:.85}
   .qk-nav:hover{opacity:1}.qk-nav.kiri{left:6px}.qk-nav.kanan{right:6px}
   .qk-hal{position:relative;color:#2b2118;width:var(--qk-w);height:var(--qk-h);background:var(--qk-kertas);flex:none}
   .qk-hal.dua-kanan{border-radius:2px 8px 8px 2px}.qk-hal.dua-kiri{border-radius:8px 2px 2px 8px}
-  .qk-hal.dua-kanan::after{content:'';position:absolute;top:0;bottom:0;left:0;width:18px;background:linear-gradient(90deg,rgba(0,0,0,.12),transparent);pointer-events:none;z-index:2}
-  .qk-hal.dua-kiri::after{content:'';position:absolute;top:0;bottom:0;right:0;width:18px;background:linear-gradient(270deg,rgba(0,0,0,.12),transparent);pointer-events:none;z-index:2}
+  .qk-hal.dua-kanan::after,.qk-hal.dua-kiri::after{content:'';position:absolute;top:0;bottom:0;width:12%;pointer-events:none;z-index:2;mix-blend-mode:multiply}
+  .qk-hal.dua-kanan::after{left:0;background:linear-gradient(90deg,rgba(96,62,22,.34) 0,rgba(120,82,34,.2) 7%,rgba(150,108,52,.09) 30%,rgba(180,140,80,.03) 60%,transparent 100%)}
+  .qk-hal.dua-kiri::after{right:0;background:linear-gradient(270deg,rgba(96,62,22,.34) 0,rgba(120,82,34,.2) 7%,rgba(150,108,52,.09) 30%,rgba(180,140,80,.03) 60%,transparent 100%)}
+  .qk-lapis3d{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}
+  .qk-lapis3d>.qk-hal{position:absolute!important;margin:0!important}
+  .qk-daun{position:absolute;background:var(--qk-kertas);will-change:transform;z-index:2}
+  .qk-daun>.qk-hal{position:absolute!important;left:0!important;top:0!important;margin:0!important;transform:none!important}
+  .qk-daun .gelap{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:20}
+  .qk-jatuh{position:absolute;pointer-events:none;opacity:0;z-index:5}
+  .qk-punggung{position:absolute;width:30px;margin-left:-15px;z-index:7;pointer-events:none;background:linear-gradient(90deg,transparent 0,rgba(90,58,20,.16) 30%,rgba(60,38,12,.42) 48%,rgba(255,240,210,.35) 52%,rgba(90,58,20,.16) 70%,transparent 100%);will-change:transform}
   .qk-bingkai{position:absolute;inset:var(--qk-tepi);background:url("${PITA}") repeat;background-size:var(--qk-pita) var(--qk-pita);border:2px solid var(--qk-coklat);border-radius:3px}
   .qk-dalam{position:absolute;inset:calc(var(--qk-tepi) + var(--qk-tebal));background:var(--qk-kertas);border:1.5px solid var(--qk-coklat);box-shadow:0 0 0 3px var(--qk-kertas),0 0 0 4.5px var(--qk-coklat)}
   .qk-kartu{position:absolute;z-index:2;display:flex;align-items:center;justify-content:center;text-align:center;height:calc(var(--qk-tebal) * 1.25);padding:.2em .8em 0;background:#f4ead2;border:1.5px solid var(--qk-coklat);border-radius:999px;color:#3b2512;font-family:'Amiri',serif;font-weight:700;font-size:calc(var(--qk-tebal) * .58);white-space:nowrap;line-height:1;overflow:hidden;direction:rtl}
   .qk-kartu.juz{top:calc(var(--qk-tepi) - var(--qk-tebal) * .12);right:12%;width:34%}.qk-kartu.sur{top:calc(var(--qk-tepi) - var(--qk-tebal) * .12);left:12%;width:34%}
   .qk-kartu.no{bottom:calc(var(--qk-tepi) - var(--qk-tebal) * .12);left:39%;width:22%;font-size:calc(var(--qk-tebal) * .7)}
+  button.qk-kartu{cursor:pointer;font-family:'Amiri',serif;margin:0;-webkit-tap-highlight-color:transparent;transition:background .18s,box-shadow .18s,transform .18s;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 2px 5px -2px rgba(90,59,28,.35)}
+  button.qk-kartu:hover{background:#f9efd8;box-shadow:inset 0 1px 0 #fff,0 0 0 2px rgba(200,160,106,.35),0 3px 8px -3px rgba(90,59,28,.45)}
+  button.qk-kartu:active,button.qk-kartu.buka{background:#fbe8c8;box-shadow:inset 0 2px 4px rgba(90,59,28,.2),0 0 0 2px rgba(224,113,26,.35)}
+  .qk-kartu.sur{gap:.35em}.qk-kartu.sur .ay{font-family:'Amiri',serif;font-weight:700;font-size:.92em;color:#7a4a1c;direction:rtl;unicode-bidi:isolate}
+  .qk-nav-hal{position:absolute;z-index:3;bottom:calc(var(--qk-tepi) - var(--qk-tebal) * .12);width:max(28px,calc(var(--qk-tebal) * 1.25));height:max(26px,calc(var(--qk-tebal) * 1.25));margin-bottom:min(0px,calc((var(--qk-tebal) * 1.25 - 26px) / 2));padding:0;border:1.5px solid var(--qk-coklat);border-radius:50%;background:#f4ead2;color:var(--qk-coklat);cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 2px 5px -2px rgba(90,59,28,.35);transition:background .18s,transform .15s}
+  .qk-nav-hal:hover{background:#f9efd8}.qk-nav-hal:active{transform:scale(.92)}
+  .qk-nav-hal .qk-ik{width:62%;height:62%;stroke-width:2.6}
+  .qk-nav-hal.kiri{left:calc(39% - max(28px,calc(var(--qk-tebal) * 1.25)) - 6px)}.qk-nav-hal.kanan{right:calc(39% - max(28px,calc(var(--qk-tebal) * 1.25)) - 6px)}
+  .qk-hal.dua-kanan:not(.tunggal) .qk-nav-hal.kiri,.qk-hal.dua-kiri:not(.tunggal) .qk-nav-hal.kanan{display:none}
+  .qk-lapis3d .qk-nav-hal,.qk-geserlapis .qk-nav-hal{pointer-events:none}
   .qk-isi{position:absolute;inset:calc(var(--qk-tepi) + var(--qk-tebal) + var(--qk-ruang));display:grid;grid-template-rows:repeat(15,1fr);direction:rtl}
   .qk-isi.awal{grid-template-rows:repeat(15,1fr);align-content:center}
   .qk-baris{position:relative;z-index:0;display:flex;align-items:center;justify-content:center;gap:.14em;white-space:nowrap;line-height:1;font-size:var(--qk-fs);min-height:0}
@@ -147,7 +166,7 @@
   .qk-hizb.kanan{right:calc(var(--qk-tepi) + var(--qk-tebal) * .5 - var(--qk-tebal) * .725)}
   .qk-hizb.kiri{left:calc(var(--qk-tepi) + var(--qk-tebal) * .5 - var(--qk-tebal) * .725)}
   .qk-hal.tunggal{border-radius:3px}
-  .qk-hal.tunggal.dua-kanan::after,.qk-hal.tunggal.dua-kiri::after{width:26px}
+  .qk-hal.tunggal.dua-kanan::after,.qk-hal.tunggal.dua-kiri::after{width:12%}
   .qk-lapis{position:absolute;inset:0;z-index:15;pointer-events:none;perspective:1800px;overflow:hidden}
   .qk-lembar{position:absolute;backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:transform}
   .qk-lembar > .qk-hal{position:absolute!important;left:0;top:0}
@@ -161,7 +180,7 @@
   .qk-pemutar select{height:32px;border:1px solid #dccdaf;border-radius:9px;background:#fff;font-weight:700;font-size:12px;color:#3b2a18;max-width:200px}
   .qk-bulat{width:36px;height:36px;border-radius:50%;border:0;background:var(--qk-coklat);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;flex:none}
   .qk-bulat.abu{background:#d9ccb2;color:#4a3720}
-  .qk-rentang{position:absolute;left:50%;bottom:12px;z-index:8;transform:translateX(-50%);display:flex;align-items:center;gap:4px;max-width:calc(100% - 20px);padding:5px 5px 5px 12px;background:rgba(255,253,248,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(90,59,28,.14);border-radius:999px;box-shadow:0 14px 34px -12px rgba(40,25,5,.45),0 2px 6px rgba(40,25,5,.08);font-size:12.5px;color:#3b2a18;font-weight:700;animation:qk-pil-masuk .42s cubic-bezier(.2,.9,.25,1.15)}
+  .qk-rentang{position:absolute;left:50%;bottom:12px;z-index:8;transform:translateX(-50%);display:flex;align-items:center;gap:4px;max-width:calc(100% - 20px);padding:5px 5px 5px 12px;background:rgba(255,253,248,.98);border:1px solid rgba(90,59,28,.14);border-radius:999px;box-shadow:0 14px 34px -12px rgba(40,25,5,.45),0 2px 6px rgba(40,25,5,.08);font-size:12.5px;color:#3b2a18;font-weight:700;animation:qk-pil-masuk .42s cubic-bezier(.2,.9,.25,1.15)}
   .qk-rentang .isi{flex:1;min-width:0;cursor:pointer;padding:4px 4px 4px 0;overflow:hidden}
   .qk-rentang .isi>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .qk-rentang .isi small{color:#8a7458;font-weight:700;margin-left:4px}
@@ -170,7 +189,7 @@
   .qk-rentang .qk-tb.utama{background:var(--qk-coklat);color:#fff}
   .qk-rentang .qk-tb.ikon{width:32px;padding:0;justify-content:center;color:#8a7458}
   .qk-rentang.tunggu{background:rgba(45,36,24,.92);color:#fbf3e2;border-color:rgba(255,255,255,.08)}
-  .qk-rentang.tunggu .isi .qk-ik{color:#f9a8d4;animation:qk-denyut 1.6s ease-in-out infinite}
+  .qk-rentang.tunggu .isi .qk-ik{color:#f9a8d4;animation:qk-denyut 1.6s ease-in-out 4}
   .qk-rentang.tunggu .isi small{color:#d9c3a0}
   .qk-rentang.tunggu .qk-tb{color:#fbf3e2}.qk-rentang.tunggu .qk-tb:hover{background:rgba(255,255,255,.1)}
   .qk-rentang.keluar{animation:qk-pil-keluar .2s ease forwards}
@@ -226,7 +245,7 @@
   @keyframes qk-pudar-masuk{from{opacity:0}}
   @keyframes qk-pudar-keluar{to{opacity:0}}
   /* layar penuh */
-  .qk-penuh-tb{width:36px;height:36px;flex:none;border-radius:50%;border:1px solid #dccdaf;background:#fff;color:#5a3b1c;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s,transform .15s}
+  .qk-penuh-tb{position:relative;width:36px;height:36px;flex:none;border-radius:50%;border:1px solid #dccdaf;background:#fff;color:#5a3b1c;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s,transform .15s}
   .qk-penuh-tb:hover{background:#fbf6ea}.qk-penuh-tb:active{transform:scale(.94)}.qk-penuh-tb .qk-ik{width:17px;height:17px}
   .qk.penuh{--qk-tinggi:100%;border-radius:0;background:radial-gradient(120% 85% at 50% 45%,#3b2c1c 0%,#22180e 62%,#140d07 100%);color:#f3e6cc;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);animation:qk-pudar-masuk .35s ease}
   .qk.penuh.semu{position:fixed!important;inset:0!important;z-index:2147483000;width:auto!important;height:auto!important;margin:0!important}
@@ -240,7 +259,7 @@
   .qk.penuh .qk-pemutar .ket{color:#e2d2b4}.qk.penuh .qk-pemutar .ket .qk-ik{color:#c8a06a}
   .qk.penuh .qk-bulat{background:#c8a06a;color:#1c140c}
   .qk.penuh .qk-nav{background:rgba(255,255,255,.1);color:#f3e6cc;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-  .qk.penuh .qk-buka,.qk.penuh .qk-geserlapis>.qk-hal{filter:drop-shadow(0 22px 44px rgba(0,0,0,.6))}
+  .qk.penuh .qk-buka::before,.qk.penuh .qk-geserlapis>.qk-hal{box-shadow:0 22px 44px rgba(0,0,0,.6)}
   .qk.penuh .qk-muat{color:#d9c3a0}
   .qk:fullscreen{width:100%;height:100%}
   .qk::backdrop{background:#140d07}
@@ -346,6 +365,17 @@
   .qk-pil.buka>.qk-ik{transform:scale(1.15);color:#e0711a}
   .qk-pil.polos{height:36px}
   .qk-pil[data-jenis="surah"]{min-width:128px}
+  .qk-atas{display:none!important}
+  .qk-pemutar{gap:6px}
+  .qk-pemutar .qk-tb{height:36px;padding:0 11px;border-radius:11px;border-color:#e2d3b4;background:linear-gradient(180deg,#fff,#fbf4e4);box-shadow:inset 0 1px 0 #fff,0 1px 0 #e3d2ae,0 4px 10px -5px rgba(90,59,28,.45);transition:transform .16s,box-shadow .16s}
+  .qk-pemutar .qk-tb:active{transform:translateY(1px);box-shadow:inset 0 2px 5px rgba(90,59,28,.16)}
+  .qk-pemutar .qk-tb.utama{background:linear-gradient(180deg,#6d4a26,#5a3b1c);border-color:#5a3b1c;color:#fff}
+  .qk-pemutar .qk-lanjut{margin-left:0}
+  .qk-pemutar .qk-penuh-tb{width:36px;height:36px}
+  .qk.penuh .qk-pemutar .qk-tb{background:rgba(255,255,255,.07);border-color:rgba(200,160,106,.26);color:#f3e6cc;box-shadow:none}
+  .qk.penuh .qk-pemutar .qk-tb.utama{background:#c8a06a;border-color:#c8a06a;color:#1c140c}
+  .qk.penuh button.qk-kartu,.qk.penuh .qk-nav-hal{box-shadow:none}
+  .qk-roda.ar .it{font-family:'Amiri',serif;font-size:19px;direction:rtl}
   .qk-atas .qk-tb,.qk-panah .qk-tb{height:38px;border-radius:11px;border-color:#e2d3b4;background:linear-gradient(180deg,#fff,#fbf4e4);box-shadow:inset 0 1px 0 #fff,0 1px 0 #e3d2ae,0 4px 10px -5px rgba(90,59,28,.45);transition:transform .16s,box-shadow .16s}
   .qk-atas .qk-tb:active{transform:translateY(1px);box-shadow:inset 0 2px 5px rgba(90,59,28,.16)}
   .qk-atas .qk-tb.utama{background:linear-gradient(180deg,#6d4a26,#5a3b1c);border-color:#5a3b1c}
@@ -358,10 +388,12 @@
   /* tombol layar penuh berdenyut agar mudah ditemukan */
   .qk-atas .qk-penuh-tb{width:38px;height:38px}
   .qk-lanjut[style*="none"]+.qk-penuh-tb{margin-left:auto}
-  .qk:not(.penuh) .qk-penuh-tb{background:linear-gradient(180deg,#71502b,#5a3b1c);border-color:#5a3b1c;color:#fff;animation:qk-denyut 2.4s ease-out infinite}
-  .qk:not(.penuh) .qk-penuh-tb .qk-ik{animation:qk-denyut-ikon 2.4s ease-in-out infinite}
+  .qk:not(.penuh) .qk-penuh-tb{background:linear-gradient(180deg,#71502b,#5a3b1c);border-color:#5a3b1c;color:#fff;box-shadow:0 4px 12px -4px rgba(90,59,28,.55)}
+  .qk-penuh-tb::after{content:'';position:absolute;inset:-2px;border-radius:50%;border:2px solid #c8a06a;opacity:0;pointer-events:none}
+  .qk:not(.penuh).denyut .qk-penuh-tb::after{animation:qk-cincin 2.2s ease-out 3}
+  .qk:not(.penuh).denyut .qk-penuh-tb .qk-ik{animation:qk-denyut-ikon 2.2s ease-in-out 3}
   .qk:not(.penuh) .qk-penuh-tb:hover{background:#6d4a26}
-  @keyframes qk-denyut{0%{box-shadow:0 0 0 0 rgba(200,160,106,.75),0 4px 12px -4px rgba(90,59,28,.55)}70%{box-shadow:0 0 0 7px rgba(200,160,106,0),0 4px 12px -4px rgba(90,59,28,.55)}100%{box-shadow:0 0 0 0 rgba(200,160,106,0),0 4px 12px -4px rgba(90,59,28,.55)}}
+  @keyframes qk-cincin{0%{transform:scale(1);opacity:.85}75%,100%{transform:scale(1.32);opacity:0}}
   @keyframes qk-denyut-ikon{0%,100%{transform:scale(1)}35%{transform:scale(1.16)}}
   /* roda pilihan */
   .qk-roda{position:absolute;z-index:70;background:linear-gradient(180deg,#fffdf8,#f9f1e0);border:1px solid #e3d5b8;border-radius:18px;box-shadow:inset 0 1px 0 #fff,0 26px 54px -20px rgba(40,25,5,.55),0 3px 10px -4px rgba(40,25,5,.25);padding:8px;transform-origin:50% 0;animation:qk-roda-masuk .26s cubic-bezier(.2,.9,.25,1.15);outline:none}
@@ -385,11 +417,21 @@
   .qk-roda .it .kal{flex:none;direction:rtl;font-family:'Amiri',serif;font-size:17px;font-weight:400;line-height:1;color:#6b4f2c}
   .qk-roda .it .kal.sn{font-family:'qk-surah';font-size:27px;line-height:40px;direction:ltr;unicode-bidi:isolate}
   .qk-roda .it.tengah .kal{color:#c25e10}
+  .qk-roda.sa .kolom2{display:grid;grid-template-columns:1fr 74px;gap:6px}
+  .qk-roda.sa .it{justify-content:space-between;padding:0 10px}
+  .qk-roda.sa .gulung.a .it{justify-content:center;font-family:'Amiri',serif;font-size:19px}
+  .qk-roda.sa .it .lt{font-size:12px;font-weight:700}
+  .qk-roda.sa .pratinjau{display:flex;align-items:center;justify-content:center;gap:10px;direction:rtl;height:46px;margin:-2px 0 6px;border-radius:12px;background:#fbefd9;box-shadow:inset 0 0 0 1px #f2d9ad;color:#5a3b1c}
+  .qk-roda.sa .pratinjau .kal{color:#5a3b1c;font-size:20px}.qk-roda.sa .pratinjau .kal.sn{font-family:'qk-surah';font-size:30px;line-height:46px;direction:ltr;unicode-bidi:isolate}
+  .qk-roda.sa .pratinjau .no{font-family:'Amiri',serif;font-size:21px;font-weight:700;color:#e0711a}
+  .qk-roda.sa .pakai{width:100%;justify-content:center;height:38px;margin-top:8px;border-radius:11px}
+  .qk.penuh .qk-roda.sa .pratinjau{background:rgba(200,160,106,.16);box-shadow:inset 0 0 0 1px rgba(200,160,106,.35)}
+  .qk.penuh .qk-roda.sa .pratinjau .kal,.qk.penuh .qk-roda.sa .pratinjau{color:#f3e6cc}
   .qk-roda .kosong{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;color:#a6895f}
   /* nama surah berkhat kaligrafi */
   .qk-judul .kal{display:none;font-family:'qk-surah';font-weight:400;font-size:calc(var(--qk-fs) * 1.62);line-height:1;direction:ltr;unicode-bidi:isolate}
   .qk-sn .qk-judul .kal{display:inline}.qk-sn .qk-judul .ar{display:none}
-  .qk-kartu.sur .kal{display:none;font-family:'qk-surah';font-weight:400;font-size:1.55em;line-height:1;direction:ltr;unicode-bidi:isolate;margin-top:-.1em}
+  .qk-kartu.sur .kal{display:none;font-family:'qk-surah';font-weight:400;font-size:1.45em;line-height:1;direction:ltr;unicode-bidi:isolate;margin-top:-.1em}
   .qk-sn .qk-kartu.sur .kal{display:inline}.qk-sn .qk-kartu.sur .ar{display:none}
   /* layar penuh: kolom & roda gelap */
   .qk.penuh .qk-pil,.qk.penuh .qk-atas .qk-tb,.qk.penuh .qk-panah .qk-tb{background:rgba(255,255,255,.07);border-color:rgba(200,160,106,.26);color:#f3e6cc;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 4px 10px -5px rgba(0,0,0,.6)}
@@ -414,7 +456,8 @@
     .qk-sembunyi-hp{display:none!important}
     .qk-atas{padding:6px 8px;gap:5px}.qk-atas label{font-size:0}.qk-atas label select,.qk-atas label input{font-size:12px}
     .qk-atas select[data-qk="surah"]{max-width:132px}
-    .qk-atas .qk-penuh-tb{order:-1}
+    .qk-pemutar .qk-tb{width:36px;padding:0;justify-content:center}.qk-pemutar .qk-tb.qk-lanjut{width:36px}
+    .qk-pemutar .ket:empty{flex:1}
     .qk-pil[data-jenis="surah"]{min-width:112px;max-width:132px}
     .qk-pemutar .qk-pil{max-width:112px;min-width:0;height:36px}
     .qk-pemutar{flex-wrap:nowrap;padding:6px 8px;gap:6px}.qk-pemutar .ket{min-width:0;font-size:11px}.qk-pemutar select{max-width:96px;font-size:11px}.qk-laju{min-width:40px;padding:0 7px}
@@ -574,7 +617,12 @@
       else Q.surahNow = data[0].surahPertama;
       segarkanAtas();
       tandaiSemua();
-      if (klonLama) (opsiT.geser ? animasiGeser : animasiBalik)(klonLama, [...buka.querySelectorAll('.qk-hal')], opsiT.arah);
+      if (klonLama) {
+        const baruEl = [...buka.querySelectorAll('.qk-hal')];
+        if (opsiT.geser) animasiGeser(klonLama, baruEl, opsiT.arah);
+        else if (klonLama.length === 1 && baruEl.length === 1) animasiDaun(klonLama[0], baruEl[0], opsiT.arah, token);
+        else animasiBalik(klonLama, baruEl, opsiT.arah);
+      }
       // halaman tetangga dimuat diam-diam agar membalik terasa cepat
       const sesudah = daftar[daftar.length - 1] + 1, sebelum = daftar[0] - 1;
       [sesudah, sesudah + 1, sebelum, sebelum - 1].filter((x) => x >= 1 && x <= TOTAL_HAL).forEach((x) => { muatHal(x).catch(() => {}); muatFont(x).catch(() => {}); });
@@ -616,10 +664,10 @@
         selesai = jalan(k, 0, 92, 0, [0, 0.55]).then(() => tunda(0));
         k.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, delay: t - 40, fill: 'both' });
       } else {
-        pasang(L.el, L.r, 'center');                    // halaman lama diam di bawah
-        const salin = B.cloneNode(true);
-        const k = pasang(salin, rB[0], 'right center');
-        selesai = jalan(k, 92, 0, 0, [0.55, 0]);
+        // sebelumnya (jari kanan → kiri): halaman terangkat dari tepi kanan, berengsel di kiri
+        const k = pasang(L.el, L.r, 'left center');
+        selesai = jalan(k, 0, -92, 0, [0, 0.55]).then(() => tunda(0));
+        k.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, delay: t - 40, fill: 'both' });
       }
     } else if (arah > 0) {
       // dua halaman, maju: halaman kiri lama terbalik melewati punggung ke kanan
@@ -648,23 +696,145 @@
   }
 
   /**
+   * HP (satu halaman): membalik selembar kertas secara 3D seperti mushaf asli.
+   * Maju 580 → 581: lembar 580|581 berputar pada punggung (sisi kanan 580); selama berputar halaman 582
+   * yang ada di bawahnya sudah terlihat. Setelah lembar rebah, bentangan 581–582 bergeser ke kiri
+   * sehingga 581 masuk ke layar. Mundur 581 → 580 adalah cerminannya (di bawahnya terlihat 579).
+   */
+  async function animasiDaun(L, T, arah, token) {
+    const pg = Q.el.querySelector('.qk-panggung'), buka = Q.el.querySelector('.qk-buka');
+    const rP = pg.getBoundingClientRect(), r = L.r;
+    const pLama = +(L.el.dataset.hal || 0), pBaru = +(T.dataset.hal || 0);
+    const pBawah = arah > 0 ? pBaru + 1 : pBaru - 1;       // halaman yang terlihat di balik lembar
+    const kanan = pLama % 2 === 1;                          // halaman lama di sisi kanan (punggung di kirinya)
+    const lapis = document.createElement('div'); lapis.className = 'qk-lapis3d';
+    const posisi = (el) => { el.style.left = (r.left - rP.left) + 'px'; el.style.top = (r.top - rP.top) + 'px'; el.style.width = r.width + 'px'; el.style.height = r.height + 'px'; };
+    // langsung tutupi halaman baru dengan halaman lama agar tidak berkedip
+    // lembar depan (halaman lama) berputar pada punggung sampai tegak
+    const daun = document.createElement('div'); daun.className = 'qk-daun'; posisi(daun);
+    daun.style.transformOrigin = kanan ? 'left center' : 'right center';
+    daun.appendChild(L.el);
+    const gelapD = document.createElement('i'); gelapD.className = 'gelap';
+    gelapD.style.background = `linear-gradient(${kanan ? 90 : 270}deg, rgba(40,25,8,.06), rgba(40,25,8,.45))`;
+    daun.appendChild(gelapD);
+    // lembar belakang (halaman tujuan) berada di seberang punggung, rebah dari posisi tegak
+    const daunB = document.createElement('div'); daunB.className = 'qk-daun'; posisi(daunB);
+    daunB.style.left = ((kanan ? r.left - r.width : r.right) - rP.left) + 'px';
+    daunB.style.transformOrigin = kanan ? 'right center' : 'left center';
+    daunB.style.visibility = 'hidden';
+    const salinT = T.cloneNode(true); daunB.appendChild(salinT);
+    const gelapB = gelapD.cloneNode(); gelapB.style.background = `linear-gradient(${kanan ? 270 : 90}deg, rgba(40,25,8,.06), rgba(40,25,8,.4))`;
+    daunB.appendChild(gelapB);
+    lapis.appendChild(daun); lapis.appendChild(daunB); pg.appendChild(lapis);
+    buka.style.visibility = 'hidden';
+    let habis = false;
+    const bersih = () => {
+      if (habis) return; habis = true; lapis.remove();
+      buka.style.visibility = ''; buka.style.transform = ''; buka.style.transformOrigin = '';
+    };
+    const batal = () => !Q || token !== Q.tokenTampil || !lapis.isConnected;
+    setTimeout(bersih, 6000);
+    // halaman di balik lembar (582 / 579)
+    let bawah = null;
+    if (pBawah >= 1 && pBawah <= TOTAL_HAL) {
+      const d = await Promise.race([Promise.all([muatHal(pBawah), muatFont(pBawah)]).then(([x]) => x, () => null), tunda(450).then(() => null)]);
+      if (batal()) return bersih();
+      if (d) {
+        const sb = siapHal.get(pBawah - 1);
+        const w = document.createElement('div');
+        w.innerHTML = htmlHal(d, kelasHal(pBawah, 1, 0), Q.gaya, sb ? sb.rubAkhir : null, Q.ukur);
+        bawah = w.firstElementChild; posisi(bawah); bawah.style.width = ''; bawah.style.height = '';
+        lapis.insertBefore(bawah, daun); pasUkuran(bawah);
+      }
+    }
+    if (!bawah) { bersih(); return animasiBalik([L], [T], arah); }
+    tandaiSemua();
+    // bayangan lembar yang jatuh di halaman bawah, dekat punggung
+    const jatuh = document.createElement('i'); jatuh.className = 'qk-jatuh'; posisi(jatuh);
+    jatuh.style.background = `linear-gradient(${kanan ? 90 : 270}deg, rgba(40,25,8,.38), rgba(40,25,8,.12) 35%, transparent 75%)`;
+    lapis.insertBefore(jatuh, daun);
+
+    // 1) lembar dibalik 3D: paruh pertama halaman lama terangkat hingga tegak (90°),
+    //    paruh kedua halaman tujuan rebah di sisi seberang. Setiap lembar padat (tidak tembus pandang).
+    const t = 860, sp = 'perspective(1600px)';
+    const naik = kanan ? -90 : 90, turun = kanan ? 90 : -90;
+    const a1 = daun.animate([{ transform: `${sp} rotateY(0deg)` }, { transform: `${sp} rotateY(${naik}deg)` }], { duration: t / 2, easing: 'cubic-bezier(.45,.02,.8,.6)', fill: 'both' });
+    gelapD.animate([{ opacity: 0 }, { opacity: 1 }], { duration: t / 2, easing: 'ease-in', fill: 'both' });
+    jatuh.animate([{ opacity: 0 }, { opacity: 1, offset: .7 }, { opacity: .55 }], { duration: t / 2, easing: 'ease-in', fill: 'both' });
+    try { await a1.finished; } catch (e) {}
+    if (batal()) return bersih();
+    daun.style.visibility = 'hidden'; daunB.style.visibility = '';
+    const a2 = daunB.animate([{ transform: `${sp} rotateY(${turun}deg)` }, { transform: `${sp} rotateY(0deg)` }], { duration: t / 2, easing: 'cubic-bezier(.2,.4,.4,1)', fill: 'both' });
+    gelapB.animate([{ opacity: 1 }, { opacity: 0 }], { duration: t / 2, easing: 'ease-out', fill: 'both' });
+    jatuh.animate([{ opacity: .55 }, { opacity: 0 }], { duration: t / 2, easing: 'ease-out', fill: 'both' });
+    try { await a2.finished; } catch (e) {}
+    if (batal()) return bersih();
+    daun.remove(); daunB.remove(); jatuh.remove();
+    await tunda(90);
+    if (batal()) return bersih();
+    // 2) bentangan bergeser sehingga halaman tujuan masuk ke layar
+    buka.style.visibility = '';
+    const G = { lama: bawah, baru: buka, ganjil: pBawah % 2 === 1, arah: -arah, jarak: r.width, dx: 0 };
+    G.punggung = buatPunggung(lapis, r, rP, G.ganjil);
+    posisiBentang(G, 0);
+    await jalankanBentang(G, G.arah * G.jarak, 560);
+    bersih();
+  }
+
+  /**
    * Geser datar antar halaman dalam satu bentangan (mis. 7 → 8): seperti memindahkan pandangan
    * dari halaman kanan ke halaman kiri buku yang sedang terbuka. Berikutnya = bergeser ke kanan.
    */
   function animasiGeser(lama, baru, arah) {
     const pg = Q.el.querySelector('.qk-panggung'), rP = pg.getBoundingClientRect();
     const L = lama[0], B = baru[0]; if (!L || !B) return;
-    const jarak = L.r.width + 24;
+    const buka = B.closest('.qk-buka') || B;
     const lapis = document.createElement('div'); lapis.className = 'qk-geserlapis';
     L.el.style.cssText += `;left:${L.r.left - rP.left}px;top:${L.r.top - rP.top}px;margin:0`;
     lapis.appendChild(L.el); pg.appendChild(lapis);
-    const opsiA = { duration: 380, easing: 'cubic-bezier(.22,.8,.24,1)', fill: 'both' };
-    const a = L.el.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${arah * jarak}px)` }], opsiA);
-    B.animate([{ transform: `translateX(${-arah * jarak}px)` }, { transform: 'translateX(0)' }], opsiA);
-    const bersih = () => lapis.remove();
-    a.finished.then(bersih, bersih); setTimeout(bersih, 650);
+    const ganjil = +(L.el.dataset.hal || 0) % 2 === 1;
+    // halaman baru = buka (di tempatnya), halaman lama = salinan; dipetakan terbalik: baru bergerak dari sisi seberang
+    const G = { lama: L.el, baru: buka, ganjil, arah, jarak: L.r.width, dx: 0 };
+    G.punggung = buatPunggung(lapis, L.r, rP, ganjil);
+    posisiBentang(G, 0);
+    let selesai = false;
+    const bersih = () => { if (selesai) return; selesai = true; lapis.remove(); buka.style.transform = ''; buka.style.transformOrigin = ''; };
+    jalankanBentang(G, arah * G.jarak, 460).then(bersih, bersih);
+    setTimeout(bersih, 900);
   }
   const satuBentang = (a, b) => Math.ceil(a / 2) === Math.ceil(b / 2);
+  /* Dua halaman satu bentangan bergerak sebagai satu buku terbuka: menempel di punggung (tanpa celah),
+     sedikit melengkung ke belakang di sisi luar ketika punggung lewat di tengah layar. */
+  function posisiBentang(G, dx) {
+    const p = Math.min(1, Math.abs(dx) / G.jarak), sudut = 9 * Math.sin(p * Math.PI);
+    const tf = (x, kanan) => `perspective(1500px) translateX(${x.toFixed(2)}px) rotateY(${(kanan ? sudut : -sudut).toFixed(2)}deg)`;
+    G.lama.style.transformOrigin = G.ganjil ? 'left center' : 'right center';
+    G.lama.style.transform = tf(dx, G.ganjil);
+    G.baru.style.transformOrigin = G.ganjil ? 'right center' : 'left center';
+    G.baru.style.transform = tf(dx - G.arah * G.jarak, !G.ganjil);
+    if (G.punggung) G.punggung.style.transform = `translateX(${dx.toFixed(2)}px)`;
+    G.dx = dx;
+  }
+  function buatPunggung(lapis, rH, rP, ganjil) {
+    const g = document.createElement('div'); g.className = 'qk-punggung';
+    g.style.left = ((ganjil ? rH.left : rH.right) - rP.left) + 'px';
+    g.style.top = (rH.top - rP.top) + 'px'; g.style.height = rH.height + 'px';
+    lapis.appendChild(g); return g;
+  }
+  // gerak halus berbasis waktu (ease-out), tanpa lompatan saat jari dilepas
+  function jalankanBentang(G, ke, lama) {
+    const dari = G.dx || 0, mulai = performance.now();
+    lama = lama || Math.round(240 + 260 * Math.min(1, Math.abs(ke - dari) / G.jarak));
+    const ease = (t) => 1 - Math.pow(1 - t, 3.2);
+    return new Promise((ok) => {
+      const langkah = (n) => {
+        const t = Math.min(1, (n - mulai) / lama);
+        posisiBentang(G, dari + (ke - dari) * ease(t));
+        if (t < 1) requestAnimationFrame(langkah); else ok();
+      };
+      requestAnimationFrame(langkah);
+    });
+  }
 
   /* ---------- geser real-time dengan jari (HP, satu halaman) ---------- */
   function pasangSeret(pg) {
@@ -672,6 +842,7 @@
     const halSkrg = () => Q.el.querySelector('.qk-buka');
     const siapkan = (arah) => {
       if (S.lapis) { S.lapis.remove(); S.lapis = null; }
+      S.G = null; S.el = null; const b0 = halSkrg(); b0.style.transform = ''; b0.style.transformOrigin = '';
       S.arah = arah; S.tujuan = Q.hal + arah;
       S.mode = 'tahan';
       if (Q.tata.dua) { S.mode = 'balik'; return; }
@@ -688,13 +859,16 @@
       const el = lapis.firstElementChild;
       el.style.left = (rH.left - rP.left) + 'px'; el.style.top = (rH.top - rP.top) + 'px';
       pasUkuran(el); tandaiSemua();
-      S.lapis = lapis; S.el = el; S.jarak = rH.width + 24; S.mode = 'geser';
+      const ganjil = Q.hal % 2 === 1;
+      S.G = { lama: halSkrg(), baru: el, ganjil, arah, jarak: rH.width, dx: 0 };
+      S.G.punggung = buatPunggung(lapis, rH, rP, ganjil);
+      S.lapis = lapis; S.el = el; S.jarak = rH.width; S.mode = 'geser';
     };
     const gerak = (dx, transisi) => {
       const b = halSkrg();
+      if (S && S.G && S.mode === 'geser') { b.style.transition = 'none'; posisiBentang(S.G, dx); return; }
       const tr = transisi ? 'transform .3s cubic-bezier(.22,.8,.24,1)' : 'none';
       b.style.transition = tr; b.style.transform = dx ? `translateX(${dx}px)` : '';
-      if (S && S.el) { S.el.style.transition = tr; S.el.style.transform = `translateX(${dx - S.arah * S.jarak}px)`; }
     };
     pg.addEventListener('touchstart', (e) => {
       if (e.touches.length !== 1 || e.target.closest('.qk-rentang,.qk-nav,.qk-menu') || (S && S.sibuk)) { if (S && !S.sibuk) S = null; return; }
@@ -722,10 +896,9 @@
       const cukup = Math.abs(z.dx) > 70 || (v > 0.45 && Math.abs(z.dx) > 30);
       if (z.mode === 'geser') {
         const jadi = Math.abs(z.dx) > z.jarak * 0.22 || (v > 0.45 && Math.abs(z.dx) > 30);
-        gerak(jadi ? z.arah * z.jarak : 0, true);
-        await tunda(310);
+        await jalankanBentang(z.G, jadi ? z.arah * z.jarak : 0);
         if (jadi) { await tampilkan(z.tujuan, { diam: true }); }
-        const b = halSkrg(); b.style.transition = 'none'; b.style.transform = '';
+        const b = halSkrg(); b.style.transition = 'none'; b.style.transform = ''; b.style.transformOrigin = '';
         if (z.lapis) z.lapis.remove();
         if (!jadi) tandaiSemua();
       } else {
@@ -797,6 +970,19 @@
     lapis.push(`${arah * (n * 1.6 + 2)}px ${n * 0.5 + 2}px 8px rgba(60,40,10,.25)`);
     return lapis.join(',');
   }
+  // rentang ayat surah pertama di halaman, mis. "٧–١٦"
+  function ayatSurahDiHal(d) {
+    let lo = 0, hi = 0;
+    for (let L = 1; L <= 15; L++) {
+      const b = d.baris[L]; if (!b) continue;
+      b.kata.forEach((w) => { const [ss, aa] = String(w.k).split(':').map(Number); if (ss !== d.surahPertama) return; if (!lo || aa < lo) lo = aa; if (aa > hi) hi = aa; });
+    }
+    return [lo, hi];
+  }
+  function rentangKartu(d) {
+    const [lo, hi] = ayatSurahDiHal(d); if (!lo) return '';
+    return `<span class="ay">${angkaAr(lo)}${hi !== lo ? '–' + angkaAr(hi) : ''}</span>`;
+  }
   function htmlHal(d, kelas, gaya, rubSblm, ukur) {
     const sur = SURAH[d.surahPertama - 1];
     let isi = '';
@@ -811,9 +997,11 @@
     const tunggal = /tunggal/.test(kelas);
     return `<div class="qk-hal ${kelas}" data-hal="${d.p}" style="${gaya}${tunggal ? ';box-shadow:' + bayangTumpukan(d.p, d.p % 2 === 1) : ''}">
       <div class="qk-bingkai"></div><div class="qk-dalam"></div>${htmlHizb(d, rubSblm, ukur)}
-      <div class="qk-kartu juz">الجُزْءُ ${angkaAr(d.juz)}</div>
-      <div class="qk-kartu sur">${sur ? `<span class="kal" aria-hidden="true">${kodeSurah(sur.id)}</span>` : ''}<span class="ar">سُورَةُ ${esc(sur ? sur.ar : '')}</span></div>
-      <div class="qk-kartu no">${angkaAr(d.p)}</div>
+      <button type="button" class="qk-kartu juz" title="Pilih juz" aria-label="Juz ${d.juz}, pilih juz">الجُزْءُ ${angkaAr(d.juz)}</button>
+      <button type="button" class="qk-kartu sur" title="Pilih surah & ayat" aria-label="Pilih surah dan ayat">${sur ? `<span class="kal" aria-hidden="true">${kodeSurah(sur.id)}</span>` : ''}<span class="ar">سُورَةُ ${esc(sur ? sur.ar : '')}</span>${rentangKartu(d)}</button>
+      <button type="button" class="qk-nav-hal kiri" data-qk="berikut" title="Halaman berikutnya" aria-label="Halaman berikutnya">${ik('kiri')}</button>
+      <button type="button" class="qk-kartu no" title="Pilih halaman" aria-label="Halaman ${d.p}, pilih halaman">${angkaAr(d.p)}</button>
+      <button type="button" class="qk-nav-hal kanan" data-qk="sebelum" title="Halaman sebelumnya" aria-label="Halaman sebelumnya">${ik('kanan')}</button>
       <div class="qk-isi${d.awal ? ' awal' : ''}" style="font-family:'qkp${d.p}'">${d.awal ? '' : '<div class="qk-blok bs" aria-hidden="true"></div><div class="qk-blok b1" aria-hidden="true"></div><div class="qk-blok b2" aria-hidden="true"></div><div class="qk-blok b3" aria-hidden="true"></div>'}${isi}</div>
     </div>`;
   }
@@ -912,9 +1100,11 @@
     if (sisi) { const dua = Q.tata && Q.tata.dua; sisi.style.display = dua ? 'none' : ''; sisi.innerHTML = Q.hal % 2 ? `Halaman kanan ${ik('kanan')}` : `${ik('kiri')} Halaman kiri`; }
     const jz = AWAL_JUZ.filter((x) => x <= Q.hal).length;
     a.querySelector('[data-qk="juz"]').value = String(jz);
-    const lj = a.querySelector('[data-qk="lanjut"]');
-    lj.style.display = Q.terakhir ? '' : 'none';
-    if (Q.terakhir) lj.innerHTML = `${ik('penanda')} <span class="qk-sembunyi-hp">Lanjut:</span> ${esc(labelAyat(Q.terakhir.k))}`;
+    const lj = Q.el.querySelector('[data-qk="lanjut"]');
+    if (lj) {
+      lj.style.display = Q.terakhir ? '' : 'none';
+      if (Q.terakhir) { lj.innerHTML = `${ik('penanda')}<span class="qk-sembunyi-hp">Lanjut: ${esc(labelAyat(Q.terakhir.k))}</span>`; lj.title = 'Lanjut membaca: ' + labelAyat(Q.terakhir.k); }
+    }
     segarSemuaPil(a);
   }
 
@@ -1228,14 +1418,15 @@
           if (pos) Q.el.querySelectorAll(`.qk-buka .qk-k[data-a="${k}"][data-w="${pos}"]`).forEach((x) => x.classList.add('main-kata'));
           posLama = pos;
         }
-        raf = requestAnimationFrame(ikuti);
+        raf = setTimeout(ikuti, 60);
       };
-      const bersih = () => { a.onended = a.onerror = a.onplaying = a.onloadedmetadata = null; clearInterval(cek); cancelAnimationFrame(raf); hapusSorotKata(); };
+      const bersih = () => { a.onended = a.onerror = a.onplaying = a.onpause = a.onloadedmetadata = null; clearInterval(cek); clearTimeout(raf); hapusSorotKata(); };
       const cek = setInterval(() => { if (token !== Q.tokenPutar) { bersih(); a.pause(); ok(0); } }, 200);
       a.onended = () => { bersih(); ok(a.duration || 0); };
       a.onerror = () => { bersih(); gagal(new Error('Audio gagal dimuat')); };
       a.onloadedmetadata = () => terapkanLaju(a);
-      if (seg) a.onplaying = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(ikuti); };
+      if (seg) a.onplaying = () => { clearTimeout(raf); ikuti(); };
+      a.onpause = () => clearTimeout(raf);
       Q.el.classList.toggle('kata-aktif', !!seg);
       a.src = url; terapkanLaju(a);
       const j = a.play(); if (j && j.catch) j.catch((e) => { bersih(); gagal(e); });
@@ -1292,7 +1483,7 @@
     p.querySelector('[data-qk="putar"]').innerHTML = ik(Q.putar ? 'henti' : 'putar');
     p.querySelector('[data-qk="putar"]').title = Q.putar ? 'Berhenti' : 'Putar';
     const lj = p.querySelector('[data-qk="laju"]'); if (lj) { lj.textContent = labelLaju(Q.laju || 1); lj.classList.toggle('ubah', (Q.laju || 1) !== 1); }
-    p.querySelector('.ket').innerHTML = Q.putar ? ik('suara') + `<span>${esc(Q.putar.ket || 'Memuat audio…')}</span>` : `<span>${esc(Q.dipilih ? 'Ayat dipilih: ' + labelAyat(Q.dipilih) : 'Ketuk ayat untuk menu: terjemahan, murottal, tandai hafalan')}</span>`;
+    p.querySelector('.ket').innerHTML = Q.putar ? ik('suara') + `<span>${esc(Q.putar.ket || 'Memuat audio…')}</span>` : '';
   }
 
   /* ---------- nama surah berkhat kaligrafi (font quran.com) ---------- */
@@ -1351,7 +1542,7 @@
     const angka = !surah && opsi.every((o) => /^\d+$/.test(o.v));
     const cari = opsi.length > 30;
     const r = document.createElement('div');
-    r.className = 'qk-roda' + (surah ? ' surah' : '');
+    r.className = 'qk-roda' + (surah ? ' surah' : '') + (sel.dataset.ar ? ' ar' : '');
     r.tabIndex = -1;
     r._sel = sel; r._tombol = tombol;
     const isiIt = (o, i) => {
@@ -1359,7 +1550,7 @@
       const ar = SURAH[+o.v - 1] ? SURAH[+o.v - 1].ar : '';
       return `<div class="it" role="option" data-i="${i}"><span class="lt">${esc(o.t)}</span><span class="kal${SN_SIAP ? ' sn' : ''}" lang="ar">${SN_SIAP ? kodeNama(+o.v) : esc(ar)}</span></div>`;
     };
-    r.innerHTML = `${cari ? `<label class="cari">${ik('cari')}<input type="${angka ? 'number' : 'search'}" inputmode="${angka ? 'numeric' : 'search'}" placeholder="${surah ? 'Cari nama / nomor surah' : 'Ketik nomor'}" aria-label="Cari"></label>` : ''}
+    r.innerHTML = `${cari ? `<label class="cari">${ik('cari')}<input type="${angka ? 'number' : 'search'}" inputmode="${angka ? 'numeric' : 'search'}" placeholder="${surah ? 'Cari nama / nomor surah' : sel.dataset.qk === 'hal' ? 'Ketik nomor halaman' : 'Ketik nomor'}" aria-label="Cari"></label>` : ''}
       <div class="jendela"><div class="pita"></div><div class="gulung" role="listbox">${opsi.map(isiIt).join('')}</div></div>`;
     Q.el.appendChild(r);
     tombol.classList.add('buka');
@@ -1435,6 +1626,96 @@
     if (inp && matchMedia('(hover:hover)').matches) inp.focus({ preventScroll: true }); else r.focus({ preventScroll: true });
   }
 
+  /* Roda gulir generik (dipakai pemilih surah + ayat) */
+  function pasangGulung(g, ambilTampak, saatTengah) {
+    let digaya = [], raf = 0, tunggu = 0;
+    const bersihGaya = () => { digaya.forEach((x) => { x.style.transform = ''; x.style.opacity = ''; x.classList.remove('tengah'); }); digaya = []; };
+    const lukis = () => {
+      raf = 0; bersihGaya();
+      const tampak = ambilTampak(), ci = g.scrollTop / TINGGI_IT;
+      const a = Math.max(0, Math.floor(ci) - 4), z = Math.min(tampak.length - 1, Math.ceil(ci) + 4);
+      for (let i = a; i <= z; i++) {
+        const it = tampak[i], d = i - ci, ad = Math.abs(d);
+        it.style.transform = `perspective(380px) rotateX(${(-d * 21).toFixed(1)}deg) scale(${(1 - Math.min(ad, 3) * .045).toFixed(3)})`;
+        it.style.opacity = Math.max(.12, 1 - ad * .3).toFixed(2);
+        if (ad < .5) it.classList.add('tengah');
+        digaya.push(it);
+      }
+    };
+    const tengah = () => Math.max(0, Math.min(ambilTampak().length - 1, Math.round(g.scrollTop / TINGGI_IT)));
+    const keIndeks = (i, halus) => { g.scrollTo({ top: i * TINGGI_IT, behavior: halus ? 'smooth' : 'auto' }); if (!halus) lukis(); };
+    g.addEventListener('scroll', () => {
+      if (!raf) raf = requestAnimationFrame(lukis);
+      clearTimeout(tunggu); tunggu = setTimeout(() => saatTengah && saatTengah(tengah()), 120);
+    }, { passive: true });
+    g.addEventListener('click', (e) => { const it = e.target.closest('.it'); if (!it) return; const i = ambilTampak().indexOf(it); if (i >= 0) keIndeks(i, true); });
+    return { lukis, tengah, keIndeks, bersihGaya };
+  }
+  // kartu surah di halaman: pilih surah & ayat sekaligus (dua roda berdampingan)
+  function bukaSurahAyat(kartu, hp) {
+    const lama = Q.el.querySelector('.qk-roda:not(.keluar)');
+    if (lama) { const sama = lama._tombol === kartu; tutupRoda(lama, true); if (sama) return; }
+    tutupMenu();
+    const dh = siapHal.get(hp);
+    let s = dh ? dh.surahPertama : (Q.surahNow || 1);
+    let a = dh ? (ayatSurahDiHal(dh)[0] || 1) : 1;
+    const s0 = s, a0 = a;
+    const r = document.createElement('div'); r.className = 'qk-roda sa'; r.tabIndex = -1; r._tombol = kartu;
+    const namaKal = (n) => SN_SIAP ? `<span class="kal sn" lang="ar">${kodeNama(n)}</span>` : `<span class="kal" lang="ar">${esc(SURAH[n - 1] ? SURAH[n - 1].ar : '')}</span>`;
+    r.innerHTML = `<div class="pratinjau" aria-live="polite"></div>
+      <label class="cari">${ik('cari')}<input type="search" inputmode="search" placeholder="Cari nama / nomor surah" aria-label="Cari surah"></label>
+      <div class="kolom2">
+        <div class="jendela"><div class="pita"></div><div class="gulung s" role="listbox" aria-label="Surah">${SURAH.map((x) => `<div class="it" role="option" data-s="${x.id}"><span class="lt">${x.id}. ${esc(x.nama)}</span>${namaKal(x.id)}</div>`).join('')}</div></div>
+        <div class="jendela"><div class="pita"></div><div class="gulung a" role="listbox" aria-label="Ayat"></div></div>
+      </div>
+      <button type="button" class="qk-tb utama pakai">${ik('buku')}Buka ayat ini</button>`;
+    Q.el.appendChild(r); kartu.classList.add('buka');
+    const kot = Q.el.getBoundingClientRect(), bt = kartu.getBoundingClientRect();
+    const lebar = Math.min(kot.width - 16, 340);
+    r.style.width = lebar + 'px';
+    const x = Math.min(Math.max(8, bt.left - kot.left + bt.width / 2 - lebar / 2), kot.width - lebar - 8);
+    r.style.left = x + 'px'; r.style.top = Math.max(8, Math.min(bt.bottom - kot.top + 8, kot.height - r.offsetHeight - 8)) + 'px';
+
+    const gS = r.querySelector('.gulung.s'), gA = r.querySelector('.gulung.a');
+    const semuaS = Array.from(gS.children); let tampakS = semuaS, tampakA = [];
+    const pv = r.querySelector('.pratinjau');
+    const segarPv = () => {
+      const nm = SN_SIAP ? `<span class="kal sn besar" lang="ar">${kodeSurah(s)}</span>` : `<span class="kal besar" lang="ar">سورة ${esc(SURAH[s - 1] ? SURAH[s - 1].ar : '')}</span>`;
+      pv.innerHTML = `${nm}<span class="no">${angkaAr(a)}</span>`;
+    };
+    const isiAyat = (pilih) => {
+      const n = SURAH[s - 1] ? SURAH[s - 1].ayat : 1;
+      gA.innerHTML = Array.from({ length: n }, (_, i) => `<div class="it" role="option" data-a="${i + 1}">${angkaAr(i + 1)}</div>`).join('');
+      tampakA = Array.from(gA.children);
+      RA.bersihGaya(); a = Math.min(Math.max(1, pilih), n); RA.keIndeks(a - 1, false); segarPv();
+    };
+    const RS = pasangGulung(gS, () => tampakS, (i) => { const it = tampakS[i]; if (!it) return; const ns = +it.dataset.s; if (ns !== s) { s = ns; isiAyat(1); } });
+    const RA = pasangGulung(gA, () => tampakA, (i) => { const it = tampakA[i]; if (!it) return; a = +it.dataset.a; segarPv(); });
+    const pakai = () => {
+      r._pilihTengah = null; tutupRoda(r, false);
+      if (s !== s0 || a !== a0) keAyat(kunci(s, a));
+    };
+    r._pilihTengah = pakai;
+    r.querySelector('.pakai').addEventListener('click', pakai);
+    const inp = r.querySelector('.cari input');
+    inp.addEventListener('input', () => {
+      const q = inp.value.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+      semuaS.forEach((it) => { const n = +it.dataset.s, t = (SURAH[n - 1].nama || '').toLowerCase().replace(/[^a-z0-9]/g, ''); it.hidden = !!q && !(String(n) === q || t.includes(q)); });
+      tampakS = semuaS.filter((it) => !it.hidden);
+      RS.bersihGaya(); RS.keIndeks(0, false);
+      if (tampakS[0] && +tampakS[0].dataset.s !== s) { s = +tampakS[0].dataset.s; isiAyat(1); }
+    });
+    r.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Escape') { r._pilihTengah = null; tutupRoda(r, false); }
+      else if (e.key === 'Enter') { e.preventDefault(); pakai(); }
+    });
+    r._luar = (e) => { if (!r.contains(e.target) && !kartu.contains(e.target)) tutupRoda(r, true); };
+    document.addEventListener('pointerdown', r._luar, true);
+    RS.keIndeks(s - 1, false); isiAyat(a);
+    if (matchMedia('(hover:hover)').matches) inp.focus({ preventScroll: true }); else r.focus({ preventScroll: true });
+  }
+
   /* ---------- kerangka & interaksi ---------- */
   function bangun() {
     const el = Q.el;
@@ -1443,13 +1724,8 @@
       <div class="qk-atas">
         <select data-qk="surah" data-label="Surah">${opsiSurah(1)}</select>
         <select data-qk="ayat" data-s="" data-label="Ayat"></select>
-        <select data-qk="hal" data-label="Hal.">${Array.from({ length: TOTAL_HAL }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('')}</select>
-        <span class="qk-panah"><button class="qk-tb" data-qk="berikut" title="Halaman berikutnya" aria-label="Halaman berikutnya">${ik('kiri')}</button><button class="qk-tb" data-qk="sebelum" title="Halaman sebelumnya" aria-label="Halaman sebelumnya">${ik('kanan')}</button></span>
-        <span class="qk-sembunyi-hp" style="display:inline-flex"><select data-qk="juz" data-label="Juz">${AWAL_JUZ.map((_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('')}</select></span>
-        <button class="qk-tb" data-qk="warna" title="Warna ayat & blok warna untuk menghafal">${ik('palet')}<span class="qk-sembunyi-hp">Warna</span></button>
-        <button class="qk-tb" data-qk="pengulangan" title="Pengaturan pengulangan murottal">${ik('ulang')}<span class="qk-sembunyi-hp">Pengulangan</span></button>
-        <button class="qk-tb qk-lanjut" data-qk="lanjut" style="display:none"></button>
-        <button class="qk-penuh-tb" data-qk="penuh" title="Layar penuh" aria-label="Layar penuh">${ik('layar')}</button>
+        <select data-qk="hal" data-label="Hal." data-ar="1">${Array.from({ length: TOTAL_HAL }, (_, i) => `<option value="${i + 1}">${angkaAr(i + 1)}</option>`).join('')}</select>
+        <span class="qk-sembunyi-hp" style="display:inline-flex"><select data-qk="juz" data-label="Juz" data-ar="1">${AWAL_JUZ.map((_, i) => `<option value="${i + 1}">الجُزْءُ ${angkaAr(i + 1)}</option>`).join('')}</select></span>
       </div>
       <div class="qk-panggung">
         <button class="qk-nav kiri" data-qk="berikut" title="Halaman berikutnya" aria-label="Halaman berikutnya">${ik('kiri')}</button>
@@ -1458,13 +1734,20 @@
       </div>
       <div class="qk-pemutar">
         <button class="qk-bulat" data-qk="putar" title="Putar" aria-label="Putar">${ik('putar')}</button>
+        <button class="qk-tb" data-qk="warna" title="Warna ayat & blok warna untuk menghafal" aria-label="Warna">${ik('palet')}<span class="qk-sembunyi-hp">Warna</span></button>
+        <button class="qk-tb" data-qk="pengulangan" title="Pengaturan pengulangan murottal" aria-label="Pengulangan">${ik('ulang')}<span class="qk-sembunyi-hp">Pengulangan</span></button>
         <span class="ket"></span>
+        <button class="qk-tb qk-lanjut" data-qk="lanjut" style="display:none"></button>
         <button class="qk-laju" data-qk="laju" title="Kecepatan bacaan" aria-label="Kecepatan bacaan"></button>
         <select data-qk="qari" data-label="Qari" title="Qari">${QARI.map(([v, n]) => `<option value="${v}"${v === Q.qari ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
+        <button class="qk-penuh-tb" data-qk="penuh" title="Layar penuh" aria-label="Layar penuh">${ik('layar')}</button>
       </div>`;
     if (SN_SIAP) el.classList.add('qk-sn');
     muatFontSurah();
-    el.querySelectorAll('.qk-atas select, .qk-pemutar select').forEach((x) => pilKan(x, x.dataset.label));
+    const denyut = () => { if (!Q || Q.el !== el || document.hidden || !el.isConnected) return; el.classList.remove('denyut'); void el.offsetWidth; el.classList.add('denyut'); };
+    setTimeout(denyut, 600);
+    Q.jadwalDenyut = setInterval(denyut, 25000);
+    el.querySelectorAll('.qk-pemutar select').forEach((x) => pilKan(x, x.dataset.label));
 
     el.addEventListener('click', (e) => {
       if (Q.baruSeret && Date.now() - Q.baruSeret < 400) return;
@@ -1476,6 +1759,16 @@
         bukaMenu(kata.dataset.a, e.clientX, e.clientY); segarkanPemutar(); return;
       }
       if (!e.target.closest('.qk-menu')) { tutupMenu(); if (Q.dipilih) { Q.dipilih = null; tandaiSemua(); segarkanPemutar(); } }
+      const kartu = e.target.closest('.qk-buka .qk-kartu');
+      if (kartu) {
+        const hp = +(kartu.closest('.qk-hal') || {}).dataset?.hal || Q.hal;
+        if (kartu.classList.contains('sur')) return bukaSurahAyat(kartu, hp);
+        const jenis = kartu.classList.contains('juz') ? 'juz' : 'hal';
+        const sl = Q.el.querySelector(`select[data-qk="${jenis}"]`);
+        const dh = siapHal.get(hp);
+        sl.value = String(jenis === 'juz' ? (dh ? dh.juz : AWAL_JUZ.filter((x) => x <= hp).length) : hp);
+        return bukaRoda(sl, kartu);
+      }
       const b = e.target.closest('[data-qk]'); if (!b || b.tagName === 'SELECT' || b.tagName === 'INPUT') return;
       const k = b.dataset.qk;
       if (k === 'berikut') return balik(1);
@@ -1865,6 +2158,7 @@
     tutup() {
       if (!Q) return;
       berhenti(true);
+      clearInterval(Q.jadwalDenyut);
       try { if (Q.el.classList.contains('penuh')) aturPenuh(false); } catch (e) {}
       document.removeEventListener('fullscreenchange', Q.ubahPenuh);
       document.removeEventListener('webkitfullscreenchange', Q.ubahPenuh);

@@ -72,7 +72,7 @@
 
   function bacaSimpan() { try { return JSON.parse(localStorage.getItem(SIMPAN)) || {}; } catch (e) { return {}; } }
   function tulisSimpan() {
-    try { localStorage.setItem(SIMPAN, JSON.stringify({ hal: Q.hal, qari: Q.qari, terakhir: Q.terakhir, ulang: Q.ulang, rentang: Q.rentang, warna: Q.warna, blok: Q.blok, warnaBlok: Q.warnaBlok, warnaKu: Q.warnaKu, laju: Q.laju })); } catch (e) {}
+    try { localStorage.setItem(SIMPAN, JSON.stringify({ hal: Q.hal, qari: Q.qari, terakhir: Q.terakhir, ulang: Q.ulang, rentang: Q.rentang, warna: Q.warna, blok: Q.blok, warnaBlok: Q.warnaBlok, warnaKu: Q.warnaKu, laju: Q.laju, warnaAw: Q.warnaAw, warnaAk: Q.warnaAk, warnaAyat: Q.warnaAyat })); } catch (e) {}
   }
 
   /* ---------- gaya ---------- */
@@ -125,13 +125,13 @@
   .qk.blok-ayat .qk-k.zb{background:var(--qk-blok);box-shadow:.14em 0 0 var(--qk-blok),-.14em 0 0 var(--qk-blok)}
   .qk.qk .qk-k.hafal{background:var(--qk-hafal);box-shadow:none}
   .qk-baris.hafal-penuh{background:var(--qk-hafal);border-radius:.22em}.qk.qk .qk-baris.hafal-penuh .qk-k.hafal{background:transparent}
-  .qk.qk.warna .qk-k.w-aw{background:rgba(244,114,182,.32);box-shadow:none}.qk.qk.warna .qk-k.w-ak{background:rgba(250,204,21,.45);box-shadow:none}
+  .qk.qk.warna .qk-k.w-aw{background:var(--qk-aw,rgba(244,114,182,.32));box-shadow:none}.qk.qk.warna .qk-k.w-ak{background:var(--qk-ak,rgba(250,204,21,.45));box-shadow:none}
   .qk.qk.qk .qk-k.sorot{background:var(--qk-sorot)}.qk.qk.qk .qk-k.main{background:var(--qk-main)}
   .qk-k.end{padding-left:.04em;padding-right:.04em}
   /* blok warna kata-kata berurutan disambung (celah antar kata ikut berwarna) */
   .qk-sambung{position:absolute;z-index:-1;border-radius:.18em;pointer-events:none}
   .qk-sambung.wr{display:none}.qk-sambung[hidden]{display:none!important}
-  .qk.warna .qk-sambung.wr.aw{display:block;background:rgba(244,114,182,.32)}.qk.warna .qk-sambung.wr.ak{display:block;background:rgba(250,204,21,.45)}
+  .qk.warna .qk-sambung.wr.aw{display:block;background:var(--qk-aw,rgba(244,114,182,.32))}.qk.warna .qk-sambung.wr.ak{display:block;background:var(--qk-ak,rgba(250,204,21,.45))}
   .qk-sambung.hf{background:var(--qk-hafal)}.qk-sambung.so{background:var(--qk-sorot)}.qk-sambung.mn{background:var(--qk-main)}
   .qk.kata-aktif .qk-sambung.mn{background:rgba(234,170,40,.13)}
   .qk.qk.qk.qk.warna .qk-k.sb-wr:not(.hafal):not(.sorot):not(.main):not(.main-kata){background:transparent;box-shadow:none}
@@ -290,6 +290,16 @@
   .qk-tiga{display:flex;flex-direction:column;gap:4px}.qk-tiga span{padding:7px 10px;border-radius:8px;font-size:12px;font-weight:700;color:#3b2a18;border:1px solid rgba(0,0,0,.05)}
   .qk-ket{font-size:11.5px;color:#8a7458;margin-top:7px;line-height:1.6}.qk-ket b{padding:0 4px;border-radius:4px;color:#3b2a18}
   .qk-wb{display:flex;flex-direction:column;gap:6px}
+  .qk-wa{display:flex;align-items:center;gap:8px;margin-top:6px}.qk-wa:first-of-type{margin-top:0}
+  .qk-wa .qk-wb{flex:1;min-width:0}
+  .qk-wa.mati .qk-wb button{opacity:.5}
+  .qk-wa .nm small{display:block;font-size:10.5px;font-weight:600;color:#8a7458;margin-top:1px}
+  .qk-saklar{position:relative;flex:none;width:44px;height:26px;border-radius:999px;border:0;background:#d9ccb2;cursor:pointer;transition:background .2s;padding:0}
+  .qk-saklar i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .22s cubic-bezier(.3,1.4,.5,1)}
+  .qk-saklar.on{background:#5a3b1c}.qk-saklar.on i{transform:translateX(18px)}
+  .qk-wa-asal{flex:none;width:34px;height:34px;border-radius:10px;border:1px solid #dccdaf;background:#fbf7ee;color:#8a5a1c;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .qk-wa-asal:hover{background:#fff}.qk-wa-asal .qk-ik{width:15px;height:15px}
+  .qk-wa-asal[hidden]{display:none}
   .qk-wb button{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border:1px solid #dccdaf;border-radius:10px;background:#fbf7ee;color:#3b2a18;font-weight:700;font-size:12.5px;cursor:pointer;text-align:left}
   .qk-wb button:hover{background:#fff;border-color:#c9b48c}.qk-wb button.buka{border-color:#5a3b1c;box-shadow:0 0 0 2px #5a3b1c inset;background:#fff}
   .qk-wb button .cth{width:46px;height:24px;flex:none;border-radius:6px;background:#fffdf6;position:relative;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
@@ -373,13 +383,13 @@
   .qk-roda.surah .it{justify-content:space-between}
   .qk-roda .it .lt{overflow:hidden;text-overflow:ellipsis;min-width:0}
   .qk-roda .it .kal{flex:none;direction:rtl;font-family:'Amiri',serif;font-size:17px;font-weight:400;line-height:1;color:#6b4f2c}
-  .qk-roda .it .kal.sn{font-family:'qk-surah';font-size:25px;line-height:40px}
+  .qk-roda .it .kal.sn{font-family:'qk-surah';font-size:27px;line-height:40px;direction:ltr;unicode-bidi:isolate}
   .qk-roda .it.tengah .kal{color:#c25e10}
   .qk-roda .kosong{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;color:#a6895f}
   /* nama surah berkhat kaligrafi */
-  .qk-judul .kal{display:none;font-family:'qk-surah';font-weight:400;font-size:calc(var(--qk-fs) * 1.62);line-height:1;direction:rtl}
+  .qk-judul .kal{display:none;font-family:'qk-surah';font-weight:400;font-size:calc(var(--qk-fs) * 1.62);line-height:1;direction:ltr;unicode-bidi:isolate}
   .qk-sn .qk-judul .kal{display:inline}.qk-sn .qk-judul .ar{display:none}
-  .qk-kartu.sur .kal{display:none;font-family:'qk-surah';font-weight:400;font-size:1.55em;line-height:1;direction:rtl;margin-top:-.1em}
+  .qk-kartu.sur .kal{display:none;font-family:'qk-surah';font-weight:400;font-size:1.55em;line-height:1;direction:ltr;unicode-bidi:isolate;margin-top:-.1em}
   .qk-sn .qk-kartu.sur .kal{display:inline}.qk-sn .qk-kartu.sur .ar{display:none}
   /* layar penuh: kolom & roda gelap */
   .qk.penuh .qk-pil,.qk.penuh .qk-atas .qk-tb,.qk.penuh .qk-panah .qk-tb{background:rgba(255,255,255,.07);border-color:rgba(200,160,106,.26);color:#f3e6cc;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 4px 10px -5px rgba(0,0,0,.6)}
@@ -1287,7 +1297,10 @@
 
   /* ---------- nama surah berkhat kaligrafi (font quran.com) ---------- */
   let SN_SIAP = false, snJanji = null;
-  const kodeSurah = (n) => 'surah' + String(n).padStart(3, '0');
+  // Font berisi glyph nama ("002") dan glyph "سورة" ("surah"). Ditulis berurutan LTR
+  // nama dulu lalu "surah" agar tampil benar: سورة di kanan, nama surah di kiri.
+  const kodeNama = (n) => String(n).padStart(3, '0');
+  const kodeSurah = (n) => kodeNama(n) + 'surah';
   function muatFontSurah() {
     if (snJanji || !window.FontFace || !document.fonts) return snJanji;
     const f = new FontFace('qk-surah', 'url(https://static.qurancdn.com/fonts/quran/surah-names/v1/sura_names.woff2)', { display: 'block' });
@@ -1344,7 +1357,7 @@
     const isiIt = (o, i) => {
       if (!surah) return `<div class="it" role="option" data-i="${i}">${esc(o.t)}</div>`;
       const ar = SURAH[+o.v - 1] ? SURAH[+o.v - 1].ar : '';
-      return `<div class="it" role="option" data-i="${i}"><span class="lt">${esc(o.t)}</span><span class="kal${SN_SIAP ? ' sn' : ''}" lang="ar">${SN_SIAP ? kodeSurah(+o.v) : esc(ar)}</span></div>`;
+      return `<div class="it" role="option" data-i="${i}"><span class="lt">${esc(o.t)}</span><span class="kal${SN_SIAP ? ' sn' : ''}" lang="ar">${SN_SIAP ? kodeNama(+o.v) : esc(ar)}</span></div>`;
     };
     r.innerHTML = `${cari ? `<label class="cari">${ik('cari')}<input type="${angka ? 'number' : 'search'}" inputmode="${angka ? 'numeric' : 'search'}" placeholder="${surah ? 'Cari nama / nomor surah' : 'Ketik nomor'}" aria-label="Cari"></label>` : ''}
       <div class="jendela"><div class="pita"></div><div class="gulung" role="listbox">${opsi.map(isiIt).join('')}</div></div>`;
@@ -1530,8 +1543,18 @@
     const n = parseInt(hex.slice(1), 16);
     return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${(pudar / 100).toFixed(3)})`;
   }
+  // warna awal (merah muda) & akhir (kuning) ayat: bisa diganti, bisa dikembalikan ke warna asal
+  const WARNA_AYAT_ASAL = { aw: '#f472b6', ak: '#facc15' }, ALFA_AYAT = { aw: 32, ak: 45 };
+  function warnaAyatKu() {
+    const w = Q.warnaAyat || {};
+    return { aw: PemilihWarna.norm(w.aw) || WARNA_AYAT_ASAL.aw, ak: PemilihWarna.norm(w.ak) || WARNA_AYAT_ASAL.ak };
+  }
   function aturWarna() {
-    Q.el.classList.toggle('warna', !!Q.warna);
+    Q.warna = !!(Q.warnaAw || Q.warnaAk);
+    Q.el.classList.toggle('warna', Q.warna);
+    const wa = warnaAyatKu();
+    Q.el.style.setProperty('--qk-aw', Q.warnaAw ? rgbaDari(wa.aw, ALFA_AYAT.aw) : 'transparent');
+    Q.el.style.setProperty('--qk-ak', Q.warnaAk ? rgbaDari(wa.ak, ALFA_AYAT.ak) : 'transparent');
     ['setengah', 'tengah', 'tiga'].forEach((x) => Q.el.classList.toggle('blok-' + x, Q.blok === x));
     Q.el.classList.toggle('blok-ayat', Q.blok === 'ayat');
     const w = warnaKu();
@@ -1718,8 +1741,15 @@
       const adaBlok = Q.blok && Q.blok !== 'mati';
       t.innerHTML = `<div class="qk-kotak"><h4><span>${ik('palet')}Warna untuk menghafal</span><button class="tutup" aria-label="Tutup">${ik('tutup')}</button></h4>
         <fieldset class="qk-set"><legend>Awal & akhir ayat</legend>
-          <div class="qk-pilih">${[[1, 'Aktif'], [0, 'Mati']].map(([v, n]) => `<button data-t-warna="${v}" class="${!!Q.warna === !!v ? 'on' : ''}">${n}</button>`).join('')}</div>
-          <div class="qk-ket"><b style="background:rgba(244,114,182,.32)">merah muda</b> 2–3 kata awal ayat · <b style="background:rgba(250,204,21,.45)">kuning</b> 2–3 kata akhir ayat</div></fieldset>
+          ${[['aw', 'Awal ayat', '2–3 kata pertama · asal: merah muda'], ['ak', 'Akhir ayat', '2–3 kata terakhir · asal: kuning']].map(([k, n, ket]) => {
+            const on = k === 'aw' ? Q.warnaAw : Q.warnaAk, hx = warnaAyatKu()[k], ubah = hx !== WARNA_AYAT_ASAL[k];
+            return `<div class="qk-wa${on ? '' : ' mati'}">
+              <button type="button" class="qk-saklar${on ? ' on' : ''}" data-t-wa="${k}" role="switch" aria-checked="${on}" title="${on ? 'Matikan' : 'Nyalakan'} warna ${n.toLowerCase()}"><i></i></button>
+              <div class="qk-wb"><button type="button" data-t-cpa="${k}" data-nama="Warna ${n.toLowerCase()}" title="Klik untuk mengganti warna"><span class="cth"><b style="background:${tampak(hx, ALFA_AYAT[k])}"></b></span><span class="nm">${n}<small>${ket}</small></span><code>${hx.toUpperCase()}</code><span class="ub">${ik('pena')}</span></button></div>
+              <button type="button" class="qk-wa-asal" data-t-wa-asal="${k}" title="Kembalikan ke warna asal" aria-label="Kembalikan ke warna asal"${ubah ? '' : ' hidden'}>${ik('kembali')}</button>
+            </div>`;
+          }).join('')}
+          <div class="qk-ket">Geser saklar untuk menyalakan / mematikan tiap warna. Klik warnanya untuk mengganti.</div></fieldset>
         <fieldset class="qk-set"><legend>Blok warna</legend>
           <div class="qk-pilih kolom">${POLA_BLOK.map(([v, n]) => `<button data-t-blok="${v}" class="${(Q.blok || 'mati') === v ? 'on' : ''}">${n}</button>`).join('')}</div>
           <div class="qk-ket">Blok warna membantu mengingat <i>letak</i> ayat di halaman (atas / tengah / bawah).</div></fieldset>
@@ -1754,6 +1784,31 @@
         });
         return;
       }
+      if (b.dataset.tCpa) {
+        const k = b.dataset.tCpa;
+        if (PemilihWarna.terbuka() && b.classList.contains('buka')) return PemilihWarna.tutup();
+        t.querySelectorAll('[data-t-cp].buka,[data-t-cpa].buka').forEach((x) => x.classList.remove('buka'));
+        b.classList.add('buka');
+        const segarBaris = () => {
+          const hx = warnaAyatKu()[k];
+          b.querySelector('.cth b').style.background = tampak(hx, ALFA_AYAT[k]);
+          b.querySelector('code').textContent = hx.toUpperCase();
+          const r = t.querySelector(`[data-t-wa-asal="${k}"]`); if (r) r.hidden = hx === WARNA_AYAT_ASAL[k];
+        };
+        PemilihWarna.buka({
+          anchor: b, hex: warnaAyatKu()[k], judul: b.dataset.nama, saran: SARAN_WARNA,
+          pratinjau: (h) => tampak(h, ALFA_AYAT[k]),
+          onInput: (h) => {
+            Q.warnaAyat = Object.assign(warnaAyatKu(), { [k]: h });
+            if (k === 'aw' ? !Q.warnaAw : !Q.warnaAk) { if (k === 'aw') Q.warnaAw = true; else Q.warnaAk = true; const row = b.closest('.qk-wa'); row.classList.remove('mati'); const sk = row.querySelector('.qk-saklar'); sk.classList.add('on'); sk.setAttribute('aria-checked', 'true'); }
+            aturWarna(); segarBaris();
+          },
+          onSelesai: (h, berubah, dariLuar) => { b.classList.remove('buka'); if (dariLuar) tutupPopPada = Date.now(); if (berubah) tulisSimpan(); }
+        });
+        return;
+      }
+      if (b.dataset.tWa) { const k = b.dataset.tWa; if (k === 'aw') Q.warnaAw = !Q.warnaAw; else Q.warnaAk = !Q.warnaAk; PemilihWarna.tutup(); aturWarna(); tulisSimpan(); render(); return; }
+      if (b.dataset.tWaAsal) { const k = b.dataset.tWaAsal; PemilihWarna.tutup(); Q.warnaAyat = Object.assign(warnaAyatKu(), { [k]: WARNA_AYAT_ASAL[k] }); aturWarna(); tulisSimpan(); render(); return; }
       if (b.dataset.tBawaan != null) { PemilihWarna.tutup(); Q.warnaKu = null; aturWarna(); tulisSimpan(); render(); return; }
       if (b.dataset.tWarna != null) Q.warna = b.dataset.tWarna === '1';
       if (b.dataset.tBlok) Q.blok = b.dataset.tBlok;
@@ -1786,7 +1841,11 @@
       O = Object.assign({}, opsi || {});
       if (Q) this.tutup();
       const simpan = bacaSimpan();
-      Q = { el: wadah, hal: simpan.hal || 1, qari: simpan.qari || QARI[0][0], terakhir: simpan.terakhir || null, ulang: simpan.ulang || null, rentang: simpan.rentang || null, warna: O.warna != null ? !!O.warna : !!simpan.warna, blok: simpan.blok || 'mati', warnaBlok: simpan.warnaBlok || 'biru', warnaKu: simpan.warnaKu || null, laju: LAJU.includes(+simpan.laju) ? +simpan.laju : 1, surahNow: 1 };
+      Q = { el: wadah, hal: simpan.hal || 1, qari: simpan.qari || QARI[0][0], terakhir: simpan.terakhir || null, ulang: simpan.ulang || null, rentang: simpan.rentang || null, warna: O.warna != null ? !!O.warna : !!simpan.warna, blok: simpan.blok || 'mati', warnaBlok: simpan.warnaBlok || 'biru', warnaKu: simpan.warnaKu || null, laju: LAJU.includes(+simpan.laju) ? +simpan.laju : 1, surahNow: 1, warnaAyat: simpan.warnaAyat || null };
+      // merah muda (awal ayat) & kuning (akhir ayat) dapat dinyalakan/dimatikan sendiri-sendiri
+      Q.warnaAw = O.warna != null || simpan.warnaAw == null ? Q.warna : !!simpan.warnaAw;
+      Q.warnaAk = O.warna != null || simpan.warnaAk == null ? Q.warna : !!simpan.warnaAk;
+      Q.warna = Q.warnaAw || Q.warnaAk;
       if (O.tinggi) wadah.style.setProperty('--qk-tinggi', O.tinggi);
       wadah.innerHTML = '<div class="qk-muat" style="position:static;padding:40px"><i></i> Menyiapkan mushaf…</div>';
       try { await muatSurah(); } catch (e) { wadah.innerHTML = `<div style="padding:24px;color:#b91c1c;font-weight:700">Gagal memuat daftar surah. Periksa koneksi internet lalu buka lagi.</div>`; return; }

@@ -108,7 +108,7 @@
   .qk-kartu.no{bottom:calc(var(--qk-tepi) - var(--qk-tebal) * .12);left:39%;width:22%;font-size:calc(var(--qk-tebal) * .7)}
   .qk-isi{position:absolute;inset:calc(var(--qk-tepi) + var(--qk-tebal) + var(--qk-ruang));display:grid;grid-template-rows:repeat(15,1fr);direction:rtl}
   .qk-isi.awal{grid-template-rows:repeat(15,1fr);align-content:center}
-  .qk-baris{display:flex;align-items:center;justify-content:center;gap:.14em;white-space:nowrap;line-height:1;font-size:var(--qk-fs);min-height:0}
+  .qk-baris{position:relative;z-index:0;display:flex;align-items:center;justify-content:center;gap:.14em;white-space:nowrap;line-height:1;font-size:var(--qk-fs);min-height:0}
   .qk-baris.penuh{justify-content:space-between;gap:0}
   .qk-k{cursor:pointer;border-radius:.18em;padding:.08em .03em .16em;transition:background .15s}
   .qk-isi{z-index:1}
@@ -126,6 +126,16 @@
   .qk.qk.warna .qk-k.w-aw{background:rgba(244,114,182,.32);box-shadow:none}.qk.qk.warna .qk-k.w-ak{background:rgba(250,204,21,.45);box-shadow:none}
   .qk.qk.qk .qk-k.sorot{background:var(--qk-sorot)}.qk.qk.qk .qk-k.main{background:var(--qk-main)}
   .qk-k.end{padding-left:.04em;padding-right:.04em}
+  /* blok warna kata-kata berurutan disambung (celah antar kata ikut berwarna) */
+  .qk-sambung{position:absolute;z-index:-1;border-radius:.18em;pointer-events:none}
+  .qk-sambung.wr{display:none}.qk-sambung[hidden]{display:none!important}
+  .qk.warna .qk-sambung.wr.aw{display:block;background:rgba(244,114,182,.32)}.qk.warna .qk-sambung.wr.ak{display:block;background:rgba(250,204,21,.45)}
+  .qk-sambung.hf{background:var(--qk-hafal)}.qk-sambung.so{background:var(--qk-sorot)}.qk-sambung.mn{background:var(--qk-main)}
+  .qk.kata-aktif .qk-sambung.mn{background:rgba(234,170,40,.13)}
+  .qk.qk.qk.qk.warna .qk-k.sb-wr:not(.hafal):not(.sorot):not(.main):not(.main-kata){background:transparent;box-shadow:none}
+  .qk.qk.qk.qk .qk-k.sb-hf.hafal:not(.sorot):not(.main):not(.main-kata){background:transparent;box-shadow:none}
+  .qk.qk.qk.qk .qk-k.sb-so.sorot:not(.main-kata){background:transparent;box-shadow:none}
+  .qk.qk.qk.qk .qk-k.sb-mn.main:not(.sorot):not(.main-kata){background:transparent;box-shadow:none}
   .qk-judul{display:flex;align-items:center;justify-content:center;height:88%;margin:0 2%;border:1.5px solid var(--qk-coklat);border-radius:6px;background:linear-gradient(#f6ecd4,#efe0bd);position:relative;font-family:'Amiri Quran','Amiri',serif;font-size:calc(var(--qk-fs) * .82);color:#3b2512;direction:rtl}
   .qk-judul::before,.qk-judul::after{content:'۞';position:absolute;top:50%;transform:translateY(-50%);font-size:.8em;color:var(--qk-coklat);opacity:.8}
   .qk-judul::before{right:4%}.qk-judul::after{left:4%}
@@ -727,6 +737,48 @@
     </div>`;
   }
 
+  /* ---------- sambung blok warna: kata berurutan dengan warna sama menjadi satu blok ---------- */
+  const JENIS_SAMBUNG = {
+    wr: (x) => (x.classList.contains('w-aw') ? 'aw' : x.classList.contains('w-ak') ? 'ak' : null),
+    hf: (x, b) => (!b.classList.contains('hafal-penuh') && x.classList.contains('hafal') ? 'hf' : null),
+    so: (x) => (x.classList.contains('sorot') ? 'so' : null),
+    mn: (x) => (x.classList.contains('main') ? 'mn' : null)
+  };
+  function sambungkan(akar, daftarJenis) {
+    const semuaBaris = [...akar.querySelectorAll('.qk-baris')];
+    // 1) bersihkan (tulis)
+    semuaBaris.forEach((b) => daftarJenis.forEach((j) => {
+      b.querySelectorAll('.qk-sambung.' + j).forEach((x) => x.remove());
+      b.querySelectorAll('.sb-' + j).forEach((x) => x.classList.remove('sb-' + j));
+    }));
+    // 2) ukur kelompok (baca; offset tidak terpengaruh animasi transform)
+    const tugas = [];
+    semuaBaris.forEach((b) => {
+      const kata = [...b.querySelectorAll('.qk-k')];
+      daftarJenis.forEach((j) => {
+        let grup = [], kunciL = null;
+        const tutup = () => {
+          if (grup.length >= 2) tugas.push({ b, j, t: String(kunciL).split('|')[0], a: grup[0].dataset.a, grup, kotak: grup.map((x) => [x.offsetLeft, x.offsetTop, x.offsetWidth, x.offsetHeight]) });
+          grup = [];
+        };
+        kata.forEach((x) => {
+          const t = JENIS_SAMBUNG[j](x, b); const k = t && (j === 'wr' ? t + '|' + x.dataset.a : t);
+          if (k && k === kunciL) grup.push(x); else { tutup(); if (k) grup = [x]; }
+          kunciL = k;
+        });
+        tutup();
+      });
+    });
+    // 3) pasang blok penyambung (tulis)
+    tugas.forEach(({ b, j, t, a, grup, kotak }) => {
+      const kiri = Math.min(...kotak.map((k) => k[0])), kanan = Math.max(...kotak.map((k) => k[0] + k[2]));
+      const atas = Math.min(...kotak.map((k) => k[1])), bawah = Math.max(...kotak.map((k) => k[1] + k[3]));
+      const d = document.createElement('i'); d.className = `qk-sambung ${j} ${t}`; d.dataset.a = a; d.setAttribute('aria-hidden', 'true');
+      d.style.cssText = `left:${kiri}px;top:${atas}px;width:${kanan - kiri}px;height:${bawah - atas}px`;
+      b.appendChild(d); grup.forEach((x) => x.classList.add('sb-' + j));
+    });
+  }
+
   /** Ukuran huruf per halaman: baris terpanjang pas selebar bidang teks; baris pendek rata tengah. */
   function pasUkuran(hal) {
     const isi = hal.querySelector('.qk-isi');
@@ -740,7 +792,9 @@
     isi.style.setProperty('--qk-fs', fs.toFixed(2) + 'px');
     baris.forEach((b, i) => { if (!halAwal && lebar[i] * fs / 100 >= bidangW * 0.8) b.classList.add('penuh'); });
     if (halAwal) { isi.style.gridTemplateRows = `repeat(${isi.children.length},${(barisH * 1.15).toFixed(1)}px)`; }
+    sambungKata(hal);
   }
+  function sambungKata(hal) { sambungkan(hal, ['wr']); }
 
   /* ---------- sorotan: ayat dipilih, rentang hafalan, ayat sedang diputar, terakhir dibaca ---------- */
   function tandaiSemua() {
@@ -753,6 +807,11 @@
       s.classList.toggle('main', s.dataset.a === Q.diputar);
     });
     Q.el.querySelectorAll('.qk-baris').forEach((b) => { const k = b.querySelectorAll('.qk-k'); b.classList.toggle('hafal-penuh', k.length > 0 && [...k].every((x) => x.classList.contains('hafal'))); });
+    sambungkan(Q.el, ['hf', 'so', 'mn']);
+    // blok merah muda/kuning disembunyikan bila ayatnya sedang disorot warna lain
+    Q.el.querySelectorAll('.qk-sambung.wr').forEach((d) => {
+      d.hidden = [...d.parentElement.querySelectorAll('.qk-k.sb-wr')].some((x) => x.dataset.a === d.dataset.a && x.classList.contains('w-' + (d.classList.contains('aw') ? 'aw' : 'ak')) && x.matches('.hafal,.sorot,.main'));
+    });
     Q.el.querySelectorAll('.qk-pita').forEach((x) => x.remove());
     if (Q.terakhir) {
       const s = Q.el.querySelector(`.qk-k[data-a="${Q.terakhir.k}"]`);

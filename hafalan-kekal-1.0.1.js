@@ -781,14 +781,51 @@
   /* =====================================================================
    * MUSHAF
    * ===================================================================== */
+  /* gulir halus (ease-in-out) sampai mushaf tepat di tengah layar */
+  function wadahGulir(el) {
+    for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+      const o = getComputedStyle(p).overflowY;
+      if (/(auto|scroll)/.test(o) && p.scrollHeight > p.clientHeight + 2) return p;
+    }
+    return null;
+  }
+  function keTengahMushaf() {
+    const tetap = H && H.el.querySelector('.hf-mushaf-tetap');
+    if (!tetap || tetap.style.display === 'none') return;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const w = wadahGulir(tetap);
+      const r = tetap.getBoundingClientRect();
+      const atasW = w ? w.getBoundingClientRect().top : 0, tinggiW = w ? w.clientHeight : window.innerHeight;
+      const dari = w ? w.scrollTop : window.scrollY;
+      const maks = (w ? w.scrollHeight - w.clientHeight : document.documentElement.scrollHeight - window.innerHeight);
+      const ke = Math.max(0, Math.min(maks, dari + (r.top - atasW) - (tinggiW - r.height) / 2));
+      if (Math.abs(ke - dari) < 2) return;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { if (w) w.scrollTop = ke; else window.scrollTo(0, ke); return; }
+      const lama = Math.min(1100, 520 + Math.abs(ke - dari) * .35), mulai = performance.now();
+      const ease = (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      let batal = false;
+      const henti = () => { batal = true; };
+      window.addEventListener('wheel', henti, { once: true, passive: true });
+      window.addEventListener('touchstart', henti, { once: true, passive: true });
+      const langkah = (n) => {
+        if (batal) return;
+        const t = Math.min(1, (n - mulai) / lama), y = dari + (ke - dari) * ease(t);
+        if (w) w.scrollTop = y; else window.scrollTo(0, y);
+        if (t < 1) requestAnimationFrame(langkah);
+        else { window.removeEventListener('wheel', henti); window.removeEventListener('touchstart', henti); }
+      };
+      requestAnimationFrame(langkah);
+    }));
+  }
   async function gambarMushaf() {
     const isi = isiEl();
     let tetap = H.el.querySelector('.hf-mushaf-tetap');
     isi.innerHTML = `<div class="hf-pesan info" style="margin:0 0 10px">${ik('info')}<span>Ketuk ayat → <b>Tandai ayat awal hafalan</b> → ketuk ayat akhir → pilih <b>Setor hafalan ini</b> pada jendela yang muncul.</span></div>`;
-    if (tetap) { tetap.style.display = ''; return; }
+    if (tetap) { tetap.style.display = ''; keTengahMushaf(); return; }
     tetap = document.createElement('div'); tetap.className = 'hf-mushaf-tetap';
     tetap.innerHTML = '<div class="hf-mushaf"><div class="hf-mushaf-isi" style="height:100%"><div class="hf-muat"><i></i> Memuat mushaf…</div></div></div>';
     H.el.querySelector('.hf').appendChild(tetap);
+    keTengahMushaf();
     try {
       if (!window.KekalQuran && O.muatQuran) await O.muatQuran();
       if (!window.KekalQuran) throw new Error('Modul mushaf tidak tersedia.');
@@ -797,6 +834,7 @@
         ayat: H.peserta && H.peserta.posisi_akhir ? ayatBerikut(H.peserta.posisi_akhir) : undefined,
         onRentang: (r) => { if (!aktif()) return peringatan('Belum terdaftar', 'Daftar program hafalan dulu di tab Hafalan saya.'); bukaSetor(r); }
       });
+      if (H && H.tab === 'mushaf') keTengahMushaf();
     } catch (e) {
       tetap.querySelector('.hf-mushaf').innerHTML = `<div class="hf-pesan salah">${ik('awas')}<span>${esc(e.message || 'Mushaf gagal dimuat.')}</span></div>`;
       tetap.remove();
@@ -1203,7 +1241,10 @@
     async buka(wadah, opsi) {
       pasangGaya();
       O = Object.assign({}, opsi || {});
-      if (H && H.el === wadah && H.siap) { if (!H.el.querySelector('.hf')) gambarKerangka(); else gambarIsi(); hitungTunggu(); segarkan(); return; }
+      if (H && H.el === wadah && H.siap) {
+        if (O.keMushaf && aktif() && H.tab !== 'mushaf') { H.tab = 'mushaf'; H.el.querySelectorAll('[data-hf-tab]').forEach((x) => x.classList.toggle('on', x.dataset.hfTab === 'mushaf')); }
+        if (!H.el.querySelector('.hf')) gambarKerangka(); else gambarIsi(); hitungTunggu(); segarkan(); return;
+      }
       if (H) this.tutup();
       H = { el: wadah, tab: 'hari', adalahAdmin: !!O.isAdmin, setoran: [], uzur: [], infaq: [], semuaPeserta: [], petaPeserta: {}, jmlTunggu: 0 };
       wadah.innerHTML = '<div class="hf"><div class="hf-muat"><i></i> Memuat program hafalan…</div></div>';
@@ -1214,6 +1255,7 @@
         H = null; return;
       }
       if (H.adalahAdmin) { try { await muatAdminDasar(); } catch (e) {} if (!aktif()) H.tab = 'periksa'; }
+      if (O.keMushaf && aktif()) H.tab = 'mushaf';
       H.siap = true;
       gambarKerangka();
       if (H.adalahAdmin) hitungTunggu();

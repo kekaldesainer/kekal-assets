@@ -56,7 +56,9 @@
     kecil: '<path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/>',
     mik: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
     pegang: '<circle cx="9" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="9" cy="18" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="18" r="1.4" fill="currentColor" stroke="none"/>',
-    kembali: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>'
+    kembali: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+    atasbawah: '<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
+    cari: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'
   };
   const ik = (n) => `<svg class="qk-ik" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IKON[n]}</svg>`;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -322,6 +324,72 @@
   #qk-cpop .cp-note{margin-top:10px;font-size:10.5px;color:#6D7588;line-height:1.35}
   .qk-aksi{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
   .qk-toast{display:flex;align-items:center;gap:8px;position:absolute;left:50%;top:64px;transform:translateX(-50%);z-index:40;background:#2d2418;color:#fff;font-size:12.5px;font-weight:700;padding:9px 14px;border-radius:12px;box-shadow:0 10px 26px -8px rgba(0,0,0,.4);max-width:90%;text-align:center;animation:qk-muncul .2s ease}
+  /* kolom pilihan 3D: judul di dalam kolom */
+  select.qk-asli{display:none!important}
+  .qk-atas{gap:6px;padding:8px 10px}
+  .qk-pil{position:relative;height:38px;min-width:62px;max-width:190px;flex:none;display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:0 26px 0 10px;border:1px solid #e2d3b4;border-radius:11px;background:linear-gradient(180deg,#fff 0%,#fbf4e4 100%);box-shadow:inset 0 1px 0 #fff,0 1px 0 #e3d2ae,0 4px 10px -5px rgba(90,59,28,.45);color:#3b2a18;cursor:pointer;text-align:left;font-family:inherit;transition:transform .16s ease,box-shadow .16s ease,border-color .16s}
+  .qk-pil small{font-size:8.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#a6895f;line-height:1}
+  .qk-pil b{display:block;max-width:100%;font-size:12.5px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .qk-pil>.qk-ik{position:absolute;right:8px;top:50%;width:13px;height:13px;margin-top:-6.5px;color:#a6895f;transition:transform .2s}
+  .qk-pil:hover{border-color:#d6c096;box-shadow:inset 0 1px 0 #fff,0 1px 0 #dcc79c,0 6px 14px -6px rgba(90,59,28,.5)}
+  .qk-pil:active,.qk-pil.buka{transform:translateY(1px);box-shadow:inset 0 2px 5px rgba(90,59,28,.16),0 0 0 3px rgba(200,160,106,.25);border-color:var(--qk-emas)}
+  .qk-pil.buka>.qk-ik{transform:scale(1.15);color:#e0711a}
+  .qk-pil.polos{height:36px}
+  .qk-pil[data-jenis="surah"]{min-width:128px}
+  .qk-atas .qk-tb,.qk-panah .qk-tb{height:38px;border-radius:11px;border-color:#e2d3b4;background:linear-gradient(180deg,#fff,#fbf4e4);box-shadow:inset 0 1px 0 #fff,0 1px 0 #e3d2ae,0 4px 10px -5px rgba(90,59,28,.45);transition:transform .16s,box-shadow .16s}
+  .qk-atas .qk-tb:active{transform:translateY(1px);box-shadow:inset 0 2px 5px rgba(90,59,28,.16)}
+  .qk-atas .qk-tb.utama{background:linear-gradient(180deg,#6d4a26,#5a3b1c);border-color:#5a3b1c}
+  .qk-panah{display:inline-flex;flex:none;border-radius:11px;box-shadow:0 4px 10px -5px rgba(90,59,28,.45)}
+  .qk-panah .qk-tb{width:36px;padding:0;justify-content:center;box-shadow:inset 0 1px 0 #fff,0 1px 0 #e3d2ae}
+  .qk-panah .qk-tb:first-child{border-radius:11px 0 0 11px}.qk-panah .qk-tb:last-child{border-radius:0 11px 11px 0;margin-left:-1px}
+  .qk-panah .qk-tb .qk-ik{width:18px;height:18px;stroke-width:2.4}
+  .qk-panah .qk-tb:active{transform:translateY(1px)}
+  .qk-kotak .qk-pil{width:100%;max-width:none;min-width:0}
+  /* tombol layar penuh berdenyut agar mudah ditemukan */
+  .qk-atas .qk-penuh-tb{width:38px;height:38px}
+  .qk-lanjut[style*="none"]+.qk-penuh-tb{margin-left:auto}
+  .qk:not(.penuh) .qk-penuh-tb{background:linear-gradient(180deg,#71502b,#5a3b1c);border-color:#5a3b1c;color:#fff;animation:qk-denyut 2.4s ease-out infinite}
+  .qk:not(.penuh) .qk-penuh-tb .qk-ik{animation:qk-denyut-ikon 2.4s ease-in-out infinite}
+  .qk:not(.penuh) .qk-penuh-tb:hover{background:#6d4a26}
+  @keyframes qk-denyut{0%{box-shadow:0 0 0 0 rgba(200,160,106,.75),0 4px 12px -4px rgba(90,59,28,.55)}70%{box-shadow:0 0 0 7px rgba(200,160,106,0),0 4px 12px -4px rgba(90,59,28,.55)}100%{box-shadow:0 0 0 0 rgba(200,160,106,0),0 4px 12px -4px rgba(90,59,28,.55)}}
+  @keyframes qk-denyut-ikon{0%,100%{transform:scale(1)}35%{transform:scale(1.16)}}
+  /* roda pilihan */
+  .qk-roda{position:absolute;z-index:70;background:linear-gradient(180deg,#fffdf8,#f9f1e0);border:1px solid #e3d5b8;border-radius:18px;box-shadow:inset 0 1px 0 #fff,0 26px 54px -20px rgba(40,25,5,.55),0 3px 10px -4px rgba(40,25,5,.25);padding:8px;transform-origin:50% 0;animation:qk-roda-masuk .26s cubic-bezier(.2,.9,.25,1.15);outline:none}
+  .qk-roda.atas{transform-origin:50% 100%}
+  .qk-roda.keluar{animation:qk-roda-keluar .17s ease forwards;pointer-events:none}
+  @keyframes qk-roda-masuk{from{opacity:0;transform:perspective(700px) rotateX(-18deg) translateY(-8px) scale(.95)}}
+  @keyframes qk-roda-keluar{to{opacity:0;transform:perspective(700px) rotateX(-10deg) translateY(-6px) scale(.97)}}
+  .qk-roda .cari{position:relative;display:block;margin-bottom:6px}
+  .qk-roda .cari input{width:100%;height:36px;border:1px solid #e3d5b8;border-radius:11px;padding:0 10px 0 32px;font:inherit;font-size:13px;font-weight:600;background:#fff;color:#3b2a18;outline:none;box-shadow:inset 0 1px 3px rgba(90,59,28,.08)}
+  .qk-roda .cari input:focus{border-color:var(--qk-emas);box-shadow:0 0 0 3px rgba(200,160,106,.2)}
+  .qk-roda .cari .qk-ik{position:absolute;left:10px;top:10px;width:16px;height:16px;color:#a6895f}
+  .qk-roda .jendela{position:relative;height:200px;overflow:hidden;border-radius:12px}
+  .qk-roda .pita{position:absolute;left:2px;right:2px;top:80px;height:40px;border-radius:12px;background:linear-gradient(180deg,#fdf0da,#fbe8c8);box-shadow:inset 0 0 0 1px #f2d9ad,0 2px 6px -3px rgba(200,120,30,.35);pointer-events:none}
+  .qk-roda .gulung{position:relative;height:100%;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;padding:80px 0;-webkit-mask-image:linear-gradient(transparent 0,#000 34%,#000 66%,transparent 100%);mask-image:linear-gradient(transparent 0,#000 34%,#000 66%,transparent 100%)}
+  .qk-roda .gulung::-webkit-scrollbar{display:none}
+  .qk-roda .it{height:40px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 14px;scroll-snap-align:center;font-size:15px;font-weight:700;color:#8b7a64;cursor:pointer;white-space:nowrap;user-select:none;-webkit-user-select:none;font-variant-numeric:tabular-nums;transition:color .12s}
+  .qk-roda .it[hidden]{display:none}
+  .qk-roda .it.tengah{color:#e0711a;font-weight:800}
+  .qk-roda.surah .it{justify-content:space-between}
+  .qk-roda .it .lt{overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .qk-roda .it .kal{flex:none;direction:rtl;font-family:'Amiri',serif;font-size:17px;font-weight:400;line-height:1;color:#6b4f2c}
+  .qk-roda .it .kal.sn{font-family:'qk-surah';font-size:25px;line-height:40px}
+  .qk-roda .it.tengah .kal{color:#c25e10}
+  .qk-roda .kosong{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;color:#a6895f}
+  /* nama surah berkhat kaligrafi */
+  .qk-judul .kal{display:none;font-family:'qk-surah';font-weight:400;font-size:calc(var(--qk-fs) * 1.62);line-height:1;direction:rtl}
+  .qk-sn .qk-judul .kal{display:inline}.qk-sn .qk-judul .ar{display:none}
+  .qk-kartu.sur .kal{display:none;font-family:'qk-surah';font-weight:400;font-size:1.55em;line-height:1;direction:rtl;margin-top:-.1em}
+  .qk-sn .qk-kartu.sur .kal{display:inline}.qk-sn .qk-kartu.sur .ar{display:none}
+  /* layar penuh: kolom & roda gelap */
+  .qk.penuh .qk-pil,.qk.penuh .qk-atas .qk-tb,.qk.penuh .qk-panah .qk-tb{background:rgba(255,255,255,.07);border-color:rgba(200,160,106,.26);color:#f3e6cc;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 4px 10px -5px rgba(0,0,0,.6)}
+  .qk.penuh .qk-pil small,.qk.penuh .qk-pil>.qk-ik{color:#cdb48a}
+  .qk.penuh .qk-atas .qk-tb.utama{background:#c8a06a;border-color:#c8a06a;color:#1c140c}
+  .qk.penuh .qk-roda{background:linear-gradient(180deg,#2e2216,#21180f);border-color:rgba(200,160,106,.3);box-shadow:0 26px 54px -18px rgba(0,0,0,.8)}
+  .qk.penuh .qk-roda .pita{background:rgba(200,160,106,.16);box-shadow:inset 0 0 0 1px rgba(200,160,106,.35)}
+  .qk.penuh .qk-roda .it{color:#a8957a}.qk.penuh .qk-roda .it .kal{color:#cdb48a}
+  .qk.penuh .qk-roda .it.tengah,.qk.penuh .qk-roda .it.tengah .kal{color:#f3b35e}
+  .qk.penuh .qk-roda .cari input{background:rgba(255,255,255,.06);border-color:rgba(200,160,106,.3);color:#f3e6cc}
   @media (max-width:640px){
     .qk-panggung{padding:6px 4px}
     .qk-nav{display:none}
@@ -336,6 +404,9 @@
     .qk-sembunyi-hp{display:none!important}
     .qk-atas{padding:6px 8px;gap:5px}.qk-atas label{font-size:0}.qk-atas label select,.qk-atas label input{font-size:12px}
     .qk-atas select[data-qk="surah"]{max-width:132px}
+    .qk-atas .qk-penuh-tb{order:-1}
+    .qk-pil[data-jenis="surah"]{min-width:112px;max-width:132px}
+    .qk-pemutar .qk-pil{max-width:112px;min-width:0;height:36px}
     .qk-pemutar{flex-wrap:nowrap;padding:6px 8px;gap:6px}.qk-pemutar .ket{min-width:0;font-size:11px}.qk-pemutar select{max-width:96px;font-size:11px}.qk-laju{min-width:40px;padding:0 7px}
   }`;
 
@@ -722,7 +793,7 @@
     for (let L = 1; L <= 15; L++) {
       const b = d.baris[L], t = d.tanda[L];
       if (b) isi += `<div class="qk-baris" data-l="${L}">${b.kata.map((w) => `<span class="qk-k${w.t === 'end' ? ' end' : ''}${w.wr ? ' w-' + w.wr : ''}${w.a % 2 ? '' : ' zb'}" data-a="${w.k}"${w.t === 'word' ? ` data-w="${w.pos}"` : ''}>${w.g}</span>`).join('')}</div>`;
-      else if (t && t.jenis === 'judul') isi += `<div class="qk-judul">سُورَةُ ${esc(SURAH[t.s - 1] ? SURAH[t.s - 1].ar : '')}</div>`;
+      else if (t && t.jenis === 'judul') isi += `<div class="qk-judul"><span class="kal" aria-hidden="true">${kodeSurah(t.s)}</span><span class="ar">سُورَةُ ${esc(SURAH[t.s - 1] ? SURAH[t.s - 1].ar : '')}</span></div>`;
       else if (t && t.jenis === 'bism') isi += `<div class="qk-bism">${BISMILLAH}</div>`;
       else if (!d.awal) isi += '<div></div>';
       // (halaman 1–2: baris kosong tanpa tanda tidak digambar)
@@ -731,7 +802,7 @@
     return `<div class="qk-hal ${kelas}" data-hal="${d.p}" style="${gaya}${tunggal ? ';box-shadow:' + bayangTumpukan(d.p, d.p % 2 === 1) : ''}">
       <div class="qk-bingkai"></div><div class="qk-dalam"></div>${htmlHizb(d, rubSblm, ukur)}
       <div class="qk-kartu juz">الجُزْءُ ${angkaAr(d.juz)}</div>
-      <div class="qk-kartu sur">سُورَةُ ${esc(sur ? sur.ar : '')}</div>
+      <div class="qk-kartu sur">${sur ? `<span class="kal" aria-hidden="true">${kodeSurah(sur.id)}</span>` : ''}<span class="ar">سُورَةُ ${esc(sur ? sur.ar : '')}</span></div>
       <div class="qk-kartu no">${angkaAr(d.p)}</div>
       <div class="qk-isi${d.awal ? ' awal' : ''}" style="font-family:'qkp${d.p}'">${d.awal ? '' : '<div class="qk-blok bs" aria-hidden="true"></div><div class="qk-blok b1" aria-hidden="true"></div><div class="qk-blok b2" aria-hidden="true"></div><div class="qk-blok b3" aria-hidden="true"></div>'}${isi}</div>
     </div>`;
@@ -834,6 +905,7 @@
     const lj = a.querySelector('[data-qk="lanjut"]');
     lj.style.display = Q.terakhir ? '' : 'none';
     if (Q.terakhir) lj.innerHTML = `${ik('penanda')} <span class="qk-sembunyi-hp">Lanjut:</span> ${esc(labelAyat(Q.terakhir.k))}`;
+    segarSemuaPil(a);
   }
 
   function labelRentang(r) {
@@ -1068,10 +1140,11 @@
       <div class="qk-aksi"><button class="qk-tb" data-u="henti"${Q.putar ? '' : ' disabled'}>${ik('henti')}Berhenti</button><button class="qk-tb utama" data-u="mulai">${ik('putar')}Mulai</button></div></div>`;
     Q.el.appendChild(t);
     const v = (n) => t.querySelector(`[data-u="${n}"]`);
+    t.querySelectorAll('select').forEach((x) => pilKan(x));
     t.addEventListener('change', (e) => {
       const n = e.target.dataset.u;
-      if (n === 's1') v('a1').innerHTML = opsiAyat(+v('s1').value, 1);
-      if (n === 's2') v('a2').innerHTML = opsiAyat(+v('s2').value, SURAH[+v('s2').value - 1].ayat);
+      if (n === 's1') { v('a1').innerHTML = opsiAyat(+v('s1').value, 1); segarPil(v('a1')); }
+      if (n === 's2') { v('a2').innerHTML = opsiAyat(+v('s2').value, SURAH[+v('s2').value - 1].ayat); segarPil(v('a2')); }
     });
     t.addEventListener('click', (e) => {
       if (e.target === t || e.target.closest('.tutup')) return tutupHalus(t);
@@ -1080,7 +1153,7 @@
       let a1 = kunci(+v('s1').value, +v('a1').value), a2 = kunci(+v('s2').value, +v('a2').value);
       if (urut(a2) < urut(a1)) [a1, a2] = [a2, a1];
       Q.ulang = { tiapAyat: +v('tiapAyat').value, jeda: +v('jeda').value, rentang: +v('rentang').value };
-      Q.qari = v('qari').value; const sq = Q.el.querySelector('[data-qk="qari"]'); if (sq) sq.value = Q.qari;
+      Q.qari = v('qari').value; const sq = Q.el.querySelector('[data-qk="qari"]'); if (sq) { sq.value = Q.qari; segarPil(sq); }
       aturLaju(+v('laju').value || 1);
       tulisSimpan(); tutupHalus(t);
       putar(Object.assign({ awal: a1, akhir: a2 }, Q.ulang));
@@ -1212,20 +1285,158 @@
     p.querySelector('.ket').innerHTML = Q.putar ? ik('suara') + `<span>${esc(Q.putar.ket || 'Memuat audio…')}</span>` : `<span>${esc(Q.dipilih ? 'Ayat dipilih: ' + labelAyat(Q.dipilih) : 'Ketuk ayat untuk menu: terjemahan, murottal, tandai hafalan')}</span>`;
   }
 
+  /* ---------- nama surah berkhat kaligrafi (font quran.com) ---------- */
+  let SN_SIAP = false, snJanji = null;
+  const kodeSurah = (n) => 'surah' + String(n).padStart(3, '0');
+  function muatFontSurah() {
+    if (snJanji || !window.FontFace || !document.fonts) return snJanji;
+    const f = new FontFace('qk-surah', 'url(https://static.qurancdn.com/fonts/quran/surah-names/v1/sura_names.woff2)', { display: 'block' });
+    snJanji = f.load().then((ff) => { document.fonts.add(ff); SN_SIAP = true; if (Q && Q.el) Q.el.classList.add('qk-sn'); }).catch(() => {});
+    return snJanji;
+  }
+
+  /* ---------- kolom pilihan 3D + roda pilihan ----------
+     <select> asli tetap dipakai sebagai penyimpan nilai (event 'change' tetap berjalan);
+     tampilannya diganti tombol berjudul di dalam kolom yang membuka roda bergaya 3D. */
+  const TINGGI_IT = 40;
+  function pilKan(sel, label) {
+    if (sel._pil) return;
+    sel.classList.add('qk-asli');
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'qk-pil' + (label ? '' : ' polos');
+    b.dataset.jenis = /^(surah|s1|s2)$/.test(sel.dataset.qk || sel.dataset.u || '') ? 'surah' : 'biasa';
+    b.title = sel.title || label || '';
+    b.setAttribute('aria-haspopup', 'listbox');
+    b.innerHTML = `${label ? `<small>${esc(label)}</small>` : ''}<b></b>${ik('atasbawah')}`;
+    sel._pil = b;
+    sel.parentNode.insertBefore(b, sel);
+    b.addEventListener('click', () => bukaRoda(sel, b));
+    segarPil(sel);
+  }
+  function segarPil(sel) {
+    const b = sel && sel._pil; if (!b) return;
+    const o = sel.options[sel.selectedIndex];
+    b.querySelector('b').textContent = o ? o.textContent : '–';
+  }
+  function segarSemuaPil(akar) { (akar || Q.el).querySelectorAll('select.qk-asli').forEach(segarPil); }
+
+  function tutupRoda(r, simpan) {
+    if (!r || r.classList.contains('keluar')) return;
+    if (simpan && r._pilihTengah) r._pilihTengah();
+    if (r.classList.contains('keluar')) return;
+    r.classList.add('keluar');
+    if (r._tombol) r._tombol.classList.remove('buka');
+    document.removeEventListener('pointerdown', r._luar, true);
+    setTimeout(() => r.remove(), 180);
+  }
+  function bukaRoda(sel, tombol) {
+    const lama = Q.el.querySelector('.qk-roda:not(.keluar)');
+    if (lama) { const sama = lama._sel === sel; tutupRoda(lama, true); if (sama) return; }
+    tutupMenu();
+    const surah = tombol.dataset.jenis === 'surah';
+    const opsi = Array.from(sel.options).map((o) => ({ v: o.value, t: o.textContent }));
+    const angka = !surah && opsi.every((o) => /^\d+$/.test(o.v));
+    const cari = opsi.length > 30;
+    const r = document.createElement('div');
+    r.className = 'qk-roda' + (surah ? ' surah' : '');
+    r.tabIndex = -1;
+    r._sel = sel; r._tombol = tombol;
+    const isiIt = (o, i) => {
+      if (!surah) return `<div class="it" role="option" data-i="${i}">${esc(o.t)}</div>`;
+      const ar = SURAH[+o.v - 1] ? SURAH[+o.v - 1].ar : '';
+      return `<div class="it" role="option" data-i="${i}"><span class="lt">${esc(o.t)}</span><span class="kal${SN_SIAP ? ' sn' : ''}" lang="ar">${SN_SIAP ? kodeSurah(+o.v) : esc(ar)}</span></div>`;
+    };
+    r.innerHTML = `${cari ? `<label class="cari">${ik('cari')}<input type="${angka ? 'number' : 'search'}" inputmode="${angka ? 'numeric' : 'search'}" placeholder="${surah ? 'Cari nama / nomor surah' : 'Ketik nomor'}" aria-label="Cari"></label>` : ''}
+      <div class="jendela"><div class="pita"></div><div class="gulung" role="listbox">${opsi.map(isiIt).join('')}</div></div>`;
+    Q.el.appendChild(r);
+    tombol.classList.add('buka');
+
+    // posisi: di bawah kolom (atau di atasnya bila tidak muat)
+    const kot = Q.el.getBoundingClientRect(), bt = tombol.getBoundingClientRect();
+    const lebar = Math.min(kot.width - 16, Math.max(bt.width + 24, surah ? 300 : angka ? 150 : 230));
+    r.style.width = lebar + 'px';
+    const x = Math.min(Math.max(8, bt.left - kot.left + bt.width / 2 - lebar / 2), kot.width - lebar - 8);
+    let y = bt.bottom - kot.top + 8;
+    if (y + r.offsetHeight > kot.height - 8 && bt.top - kot.top - r.offsetHeight - 8 > 8) { y = bt.top - kot.top - r.offsetHeight - 8; r.classList.add('atas'); }
+    r.style.left = x + 'px'; r.style.top = Math.max(8, Math.min(y, kot.height - r.offsetHeight - 8)) + 'px';
+
+    const g = r.querySelector('.gulung');
+    const semua = Array.from(g.children);
+    let tampak = semua, digaya = [], raf = 0;
+    const lukis = () => {
+      raf = 0;
+      const ci = g.scrollTop / TINGGI_IT;
+      digaya.forEach((x) => { x.style.transform = ''; x.style.opacity = ''; x.classList.remove('tengah'); });
+      digaya = [];
+      const a = Math.max(0, Math.floor(ci) - 4), z = Math.min(tampak.length - 1, Math.ceil(ci) + 4);
+      for (let i = a; i <= z; i++) {
+        const it = tampak[i], d = i - ci, ad = Math.abs(d);
+        it.style.transform = `perspective(380px) rotateX(${(-d * 21).toFixed(1)}deg) scale(${(1 - Math.min(ad, 3) * .045).toFixed(3)})`;
+        it.style.opacity = Math.max(.12, 1 - ad * .3).toFixed(2);
+        if (ad < .5) it.classList.add('tengah');
+        digaya.push(it);
+      }
+    };
+    const keIndeks = (i, halus) => { g.scrollTo({ top: i * TINGGI_IT, behavior: halus ? 'smooth' : 'auto' }); if (!halus) lukis(); };
+    const pilih = (it) => {
+      r._pilihTengah = null;
+      const o = it && opsi[+it.dataset.i];
+      if (o && sel.value !== o.v) { sel.value = o.v; segarPil(sel); sel.dispatchEvent(new Event('change', { bubbles: true })); }
+      tutupRoda(r, false);
+    };
+    r._pilihTengah = () => pilih(tampak[Math.round(g.scrollTop / TINGGI_IT)]);
+    g.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(lukis); }, { passive: true });
+    g.addEventListener('click', (e) => {
+      const it = e.target.closest('.it'); if (!it) return;
+      const i = tampak.indexOf(it), jauh = Math.abs(g.scrollTop - i * TINGGI_IT) > 4;
+      if (jauh) keIndeks(i, true);
+      setTimeout(() => pilih(it), jauh ? 300 : 90);
+    });
+    r.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      const ci = Math.round(g.scrollTop / TINGGI_IT);
+      if (e.key === 'Escape') { r._pilihTengah = null; tutupRoda(r, false); tombol.focus(); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (r._pilihTengah) r._pilihTengah(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); keIndeks(Math.min(tampak.length - 1, ci + 1), true); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); keIndeks(Math.max(0, ci - 1), true); }
+    });
+    const inp = r.querySelector('.cari input');
+    if (inp) inp.addEventListener('input', () => {
+      const q = inp.value.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (angka) { const i = opsi.findIndex((o) => o.v === String(+q)); if (i >= 0) keIndeks(i, true); return; }
+      semua.forEach((it) => {
+        const o = opsi[+it.dataset.i];
+        const teks = o.t.toLowerCase().replace(/[^a-z0-9]/g, '');
+        it.hidden = !!q && !(o.v === q || teks.replace(/^\d+/, '').includes(q));
+      });
+      tampak = semua.filter((it) => !it.hidden);
+      let k = r.querySelector('.kosong');
+      if (!tampak.length && !k) { k = document.createElement('div'); k.className = 'kosong'; k.textContent = 'Tidak ditemukan'; r.querySelector('.jendela').appendChild(k); }
+      else if (tampak.length && k) k.remove();
+      digaya.forEach((x) => { x.style.transform = ''; x.style.opacity = ''; x.classList.remove('tengah'); }); digaya = [];
+      keIndeks(0, false);
+    });
+    r._luar = (e) => { if (!r.contains(e.target) && !tombol.contains(e.target)) tutupRoda(r, true); };
+    document.addEventListener('pointerdown', r._luar, true);
+    keIndeks(Math.max(0, sel.selectedIndex), false);
+    if (inp && matchMedia('(hover:hover)').matches) inp.focus({ preventScroll: true }); else r.focus({ preventScroll: true });
+  }
+
   /* ---------- kerangka & interaksi ---------- */
   function bangun() {
     const el = Q.el;
     el.className = 'qk';
     el.innerHTML = `
       <div class="qk-atas">
-        <label>Surah <select data-qk="surah">${opsiSurah(1)}</select></label>
-        <label>Ayat <select data-qk="ayat" data-s=""></select></label>
-        <label>Hal. <input data-qk="hal" type="number" min="1" max="${TOTAL_HAL}" inputmode="numeric"></label>
-        <span class="qk-sisi" data-qk-sisi title="Posisi halaman di mushaf"></span>
-        <label class="qk-sembunyi-hp">Juz <select data-qk="juz">${AWAL_JUZ.map((_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('')}</select></label>
+        <select data-qk="surah" data-label="Surah">${opsiSurah(1)}</select>
+        <select data-qk="ayat" data-s="" data-label="Ayat"></select>
+        <select data-qk="hal" data-label="Hal.">${Array.from({ length: TOTAL_HAL }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('')}</select>
+        <span class="qk-panah"><button class="qk-tb" data-qk="berikut" title="Halaman berikutnya" aria-label="Halaman berikutnya">${ik('kiri')}</button><button class="qk-tb" data-qk="sebelum" title="Halaman sebelumnya" aria-label="Halaman sebelumnya">${ik('kanan')}</button></span>
+        <span class="qk-sembunyi-hp" style="display:inline-flex"><select data-qk="juz" data-label="Juz">${AWAL_JUZ.map((_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('')}</select></span>
         <button class="qk-tb" data-qk="warna" title="Warna ayat & blok warna untuk menghafal">${ik('palet')}<span class="qk-sembunyi-hp">Warna</span></button>
         <button class="qk-tb" data-qk="pengulangan" title="Pengaturan pengulangan murottal">${ik('ulang')}<span class="qk-sembunyi-hp">Pengulangan</span></button>
         <button class="qk-tb qk-lanjut" data-qk="lanjut" style="display:none"></button>
+        <button class="qk-penuh-tb" data-qk="penuh" title="Layar penuh" aria-label="Layar penuh">${ik('layar')}</button>
       </div>
       <div class="qk-panggung">
         <button class="qk-nav kiri" data-qk="berikut" title="Halaman berikutnya" aria-label="Halaman berikutnya">${ik('kiri')}</button>
@@ -1236,9 +1447,11 @@
         <button class="qk-bulat" data-qk="putar" title="Putar" aria-label="Putar">${ik('putar')}</button>
         <span class="ket"></span>
         <button class="qk-laju" data-qk="laju" title="Kecepatan bacaan" aria-label="Kecepatan bacaan"></button>
-        <select data-qk="qari" title="Qari">${QARI.map(([v, n]) => `<option value="${v}"${v === Q.qari ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
-        <button class="qk-penuh-tb" data-qk="penuh" title="Layar penuh" aria-label="Layar penuh">${ik('layar')}</button>
+        <select data-qk="qari" data-label="Qari" title="Qari">${QARI.map(([v, n]) => `<option value="${v}"${v === Q.qari ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
       </div>`;
+    if (SN_SIAP) el.classList.add('qk-sn');
+    muatFontSurah();
+    el.querySelectorAll('.qk-atas select, .qk-pemutar select').forEach((x) => pilKan(x, x.dataset.label));
 
     el.addEventListener('click', (e) => {
       if (Q.baruSeret && Date.now() - Q.baruSeret < 400) return;

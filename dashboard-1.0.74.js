@@ -14440,7 +14440,8 @@ async function sendTelegramReport(projectId, kategori, jumlahIcon, driveUrl, tar
         gasUrl: GOOGLE_APPS_SCRIPT_URL,
         token: async () => { const { data } = await supabaseClient.auth.getSession(); return data && data.session && data.session.access_token; },
         muatQuran: () => hafalanMuat('quran', QURAN_VERSI, () => !!(window.KekalQuran && window.KekalQuran.buka)),
-        onTunggu: (n) => { hafalanMenunggu = n || 0; try { klSinkron(); } catch (e) {} }
+        onTunggu: (n) => { hafalanMenunggu = n || 0; try { klSinkron(); } catch (e) {} },
+        keMushaf: !hafalanFokusTunda   // menu dibuka biasa → langsung ke Mushaf (notifikasi tetap ke barisnya)
       });
       if (hafalanFokusTunda && window.KekalHafalan.fokus) {
         const f = hafalanFokusTunda; hafalanFokusTunda = null;

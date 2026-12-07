@@ -245,22 +245,27 @@
     .hf-tirai{padding:0;align-items:flex-end}
     .hf-dialog{border-radius:18px 18px 0 0;max-height:94vh}
     .hf-dua{grid-template-columns:1fr 92px}
-    .hf-mushaf{height:76vh;min-height:480px}
+    .hf-mushaf{height:calc(100vh - 92px);height:calc(100svh - 92px);min-height:480px}
     .hf-kartu{padding:14px}
   }`;
     document.head.appendChild(st);
   }
 
   /* ---------- komponen kecil ---------- */
+  // saat mushaf layar penuh, dialog & notifikasi dipasang di dalam mushaf agar tetap terlihat
+  const lapisan = () => (window.KekalQuran && window.KekalQuran.lapisan && window.KekalQuran.lapisan()) || document.fullscreenElement || document.webkitFullscreenElement || document.body;
   function toast(t) {
     document.querySelectorAll('.hf-toast').forEach((x) => x.remove());
     const d = document.createElement('div'); d.className = 'hf-toast';
     d.innerHTML = ik('centang') + `<span>${esc(t)}</span>`;
-    document.body.appendChild(d);
+    lapisan().appendChild(d);
     setTimeout(() => d.remove(), 2800);
   }
   async function peringatan(judul, pesan, jenis) {
-    if (O.alert) return O.alert(judul, pesan, jenis || 'warning');
+    if (O.alert && lapisan() === document.body) return O.alert(judul, pesan, jenis || 'warning');
+    if (lapisan() !== document.body) {
+      return new Promise((ok) => { const d = dialog(judul, `<p style="margin:0;line-height:1.6">${esc(pesan)}</p>`, '<button class="hf-btn utama" data-tutup>OK</button>', { onTutup: () => { ok(); } }); void d; });
+    }
     window.alert(judul + '\n\n' + pesan);
   }
   function dialog(judul, badan, kaki, opsi) {
@@ -272,7 +277,7 @@
     const esc_ = (e) => { if (e.key === 'Escape') tutup(); };
     t.addEventListener('click', (e) => { if (e.target === t || e.target.closest('[data-tutup]')) tutup(); });
     document.addEventListener('keydown', esc_);
-    document.body.appendChild(t);
+    lapisan().appendChild(t);
     return { el: t, badan: t.querySelector('.badan'), kaki: t.querySelector('.kaki'), tutup, paksaTutup: () => { t.remove(); document.removeEventListener('keydown', esc_); } };
   }
   const chipStatus = (s) => s.status === 'disetujui' ? `<span class="hf-chip ok">${ik('centang')}Disetujui</span>`
@@ -491,7 +496,7 @@
       </div>
       ${uzurDepan.length ? `<div class="hf-kartu"><h3>${ik('hati')}Uzur yang diajukan</h3><div class="hf-daftar">${uzurDepan.map((u) => `<div class="hf-baris"><div class="isi"><b>${esc(labelTgl(u.tanggal))}</b><small>${esc(JENIS_UZUR[u.jenis] || u.jenis)}${u.keterangan ? ' · ' + esc(u.keterangan) : ''}</small></div>${u.tanggal > s.hari ? `<button class="hf-btn kecil merah" data-hf="hapus-uzur" data-id="${u.id}">${ik('sampah')}Batalkan</button>` : ''}</div>`).join('')}</div></div>` : ''}
       <div class="hf-kartu"><h3>${ik('info')}Cara setor</h3><ul class="hf-aturan">
-        <li>${ik('buku')}<span>Pilih ayat yang disetor: dari menu <b>Setor hafalan</b>, atau tandai ayat awal & akhir di tab <b>Mushaf</b> lalu tekan <b>Gunakan</b>.</span></li>
+        <li>${ik('buku')}<span>Pilih ayat yang disetor: dari menu <b>Setor hafalan</b>, atau tandai ayat awal & akhir di tab <b>Mushaf</b> lalu pilih <b>Setor hafalan ini</b>.</span></li>
         <li>${ik('mik')}<span>Rekam bacaan hafalan Anda (tanpa melihat mushaf). Dengarkan ulang sebelum mengirim.</span></li>
         <li>${ik('kirim')}<span>Kirim laporan. Laporan otomatis masuk grup Telegram, lalu tekan <b>Kirim ke WhatsApp</b> bila diperlukan.</span></li>
       </ul></div>`;
@@ -587,7 +592,7 @@
         <div class="hf-dua"><select class="hf-sel" data-p="sb">${opsiSurah(b.s)}</select><select class="hf-sel" data-p="ab">${opsiAyat(b.s, b.a)}</select></div>
         <div class="hf-pesan ok" data-p="ring">${ik('buku')}<span></span></div>
         ${H.peserta.posisi_akhir ? `<div class="hf-ket">Hafalan terakhir disetujui: <b>${esc(labelAyat(H.peserta.posisi_akhir))}</b>. Target harian: <b>${esc(H.peserta.target_harian)}</b>.</div>` : ''}
-        <div class="hf-ket">Bisa juga memilih langsung dari tab <b>Mushaf</b>: ketuk ayat → Tandai ayat awal → ketuk ayat akhir → <b>Gunakan</b>.</div>`;
+        <div class="hf-ket">Bisa juga memilih langsung dari tab <b>Mushaf</b>: ketuk ayat → Tandai ayat awal → ketuk ayat akhir → <b>Setor hafalan ini</b>.</div>`;
       d.kaki.innerHTML = `<button class="hf-btn" data-tutup>Batal</button><button class="hf-btn utama" data-lanjut>Lanjut rekam ${ik('kanan')}</button>`;
       const g = (k) => d.badan.querySelector(`[data-p="${k}"]`);
       const segarkan = () => {
@@ -773,7 +778,7 @@
   async function gambarMushaf() {
     const isi = isiEl();
     let tetap = H.el.querySelector('.hf-mushaf-tetap');
-    isi.innerHTML = `<div class="hf-pesan info" style="margin:0 0 10px">${ik('info')}<span>Ketuk ayat → <b>Tandai ayat awal hafalan</b> → ketuk ayat akhir → tekan <b>Gunakan</b> untuk langsung menyetor ayat tersebut.</span></div>`;
+    isi.innerHTML = `<div class="hf-pesan info" style="margin:0 0 10px">${ik('info')}<span>Ketuk ayat → <b>Tandai ayat awal hafalan</b> → ketuk ayat akhir → pilih <b>Setor hafalan ini</b> pada jendela yang muncul.</span></div>`;
     if (tetap) { tetap.style.display = ''; return; }
     tetap = document.createElement('div'); tetap.className = 'hf-mushaf-tetap';
     tetap.innerHTML = '<div class="hf-mushaf"><div class="hf-mushaf-isi" style="height:100%"><div class="hf-muat"><i></i> Memuat mushaf…</div></div></div>';

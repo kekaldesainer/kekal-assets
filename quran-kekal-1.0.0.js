@@ -28,6 +28,7 @@
   let O = {};          // opsi dari dashboard
   let Q = null;        // keadaan tampilan
   const cacheHal = new Map(), cacheTerjemah = new Map(), fontSiap = new Map();
+  const siapHal = new Map(), fontOk = new Set();   // halaman yang data & hurufnya sudah selesai dimuat
   let SURAH = [];      // [{id, ar, nama, arti, ayat, hal:[awal,akhir]}]
 
   const IKON = {
@@ -46,6 +47,9 @@
     kanan: '<path d="m9 18 6-6-6-6"/>',
     tutup: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
     pena: '<path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/>',
+    layar: '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
+    kecil: '<path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/>',
+    mik: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
     kembali: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>'
   };
   const ik = (n) => `<svg class="qk-ik" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IKON[n]}</svg>`;
@@ -81,11 +85,13 @@
   .qk-tb:hover{background:#fbf6ea}.qk-tb.utama{background:var(--qk-coklat);border-color:var(--qk-coklat);color:#fff}
   .qk-tb:disabled{opacity:.45;cursor:default}
   .qk-lanjut{margin-left:auto}
-  .qk-panggung{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;padding:10px 44px;overflow:auto}
+  .qk-panggung{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;padding:10px 44px;overflow:hidden;touch-action:pan-y pinch-zoom}
   .qk-buka{display:flex;flex-direction:row-reverse;justify-content:center;align-items:flex-start;gap:0;filter:drop-shadow(0 10px 22px rgba(60,40,10,.18))}
+  .qk-geserlapis{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}
+  .qk-geserlapis>.qk-hal{position:absolute!important;left:0;top:0;filter:drop-shadow(0 10px 22px rgba(60,40,10,.18))}
   .qk-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:34px;height:34px;border-radius:50%;border:0;background:#3f3a35;color:#fff;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:.85}
   .qk-nav:hover{opacity:1}.qk-nav.kiri{left:6px}.qk-nav.kanan{right:6px}
-  .qk-hal{position:relative;width:var(--qk-w);height:var(--qk-h);background:var(--qk-kertas);flex:none}
+  .qk-hal{position:relative;color:#2b2118;width:var(--qk-w);height:var(--qk-h);background:var(--qk-kertas);flex:none}
   .qk-hal.dua-kanan{border-radius:2px 8px 8px 2px}.qk-hal.dua-kiri{border-radius:8px 2px 2px 8px}
   .qk-hal.dua-kanan::after{content:'';position:absolute;top:0;bottom:0;left:0;width:18px;background:linear-gradient(90deg,rgba(0,0,0,.12),transparent);pointer-events:none;z-index:2}
   .qk-hal.dua-kiri::after{content:'';position:absolute;top:0;bottom:0;right:0;width:18px;background:linear-gradient(270deg,rgba(0,0,0,.12),transparent);pointer-events:none;z-index:2}
@@ -137,9 +143,73 @@
   .qk-pemutar select{height:32px;border:1px solid #dccdaf;border-radius:9px;background:#fff;font-weight:700;font-size:12px;color:#3b2a18;max-width:200px}
   .qk-bulat{width:36px;height:36px;border-radius:50%;border:0;background:var(--qk-coklat);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;flex:none}
   .qk-bulat.abu{background:#d9ccb2;color:#4a3720}
-  .qk-rentang{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 10px;background:#e6f4ea;border-top:1px solid #b9dfc4;font-size:12.5px;color:#14532d;font-weight:700}
-  .qk-rentang .isi{flex:1;min-width:160px}
-  .qk-menu{position:absolute;z-index:20;width:min(270px,86vw);background:#fffdf8;border:1px solid #e0d3b8;border-radius:14px;box-shadow:0 20px 44px -14px rgba(40,25,5,.45);padding:6px;animation:qk-muncul .16s ease}
+  .qk-rentang{position:absolute;left:50%;bottom:12px;z-index:8;transform:translateX(-50%);display:flex;align-items:center;gap:4px;max-width:calc(100% - 20px);padding:5px 5px 5px 12px;background:rgba(255,253,248,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(90,59,28,.14);border-radius:999px;box-shadow:0 14px 34px -12px rgba(40,25,5,.45),0 2px 6px rgba(40,25,5,.08);font-size:12.5px;color:#3b2a18;font-weight:700;animation:qk-pil-masuk .42s cubic-bezier(.2,.9,.25,1.15)}
+  .qk-rentang .isi{flex:1;min-width:0;cursor:pointer;padding:4px 4px 4px 0;overflow:hidden}
+  .qk-rentang .isi>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .qk-rentang .isi small{color:#8a7458;font-weight:700;margin-left:4px}
+  .qk-rentang .qk-tb{height:32px;border-radius:999px;border-color:transparent;background:transparent;padding:0 10px}
+  .qk-rentang .qk-tb:hover{background:#f3ebdb}
+  .qk-rentang .qk-tb.utama{background:var(--qk-coklat);color:#fff}
+  .qk-rentang .qk-tb.ikon{width:32px;padding:0;justify-content:center;color:#8a7458}
+  .qk-rentang.tunggu{background:rgba(45,36,24,.92);color:#fbf3e2;border-color:rgba(255,255,255,.08)}
+  .qk-rentang.tunggu .isi .qk-ik{color:#f9a8d4;animation:qk-denyut 1.6s ease-in-out infinite}
+  .qk-rentang.tunggu .isi small{color:#d9c3a0}
+  .qk-rentang.tunggu .qk-tb{color:#fbf3e2}.qk-rentang.tunggu .qk-tb:hover{background:rgba(255,255,255,.1)}
+  .qk-rentang.keluar{animation:qk-pil-keluar .2s ease forwards}
+  @keyframes qk-pil-masuk{from{opacity:0;transform:translate(-50%,18px) scale(.94)}to{opacity:1;transform:translate(-50%,0)}}
+  @keyframes qk-pil-keluar{to{opacity:0;transform:translate(-50%,12px) scale(.96)}}
+  @keyframes qk-denyut{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.18);opacity:.7}}
+  /* lembar (pop up bawah) setelah rentang hafalan ditandai */
+  .qk-latar{position:absolute;inset:0;z-index:34;background:rgba(28,20,10,.32);animation:qk-pudar-masuk .3s ease}
+  .qk-latar.keluar{animation:qk-pudar-keluar .24s ease forwards}
+  .qk-lembaran{position:absolute;z-index:35;color:#2b2118;left:50%;bottom:16px;width:min(440px,calc(100% - 24px));transform:translateX(-50%);background:#fffdf8;border:1px solid rgba(90,59,28,.1);border-radius:22px;box-shadow:0 30px 70px -20px rgba(30,18,4,.55),0 4px 14px rgba(30,18,4,.08);padding:10px 18px 18px;animation:qk-lembar-masuk .46s cubic-bezier(.2,.9,.25,1)}
+  .qk-lembaran.keluar{animation:qk-lembar-keluar .26s cubic-bezier(.4,0,.8,.4) forwards}
+  .qk-lembaran .pegangan{width:40px;height:4px;border-radius:9px;background:#e4d8c0;margin:0 auto 12px}
+  .qk-lembaran .kepala{display:flex;align-items:flex-start;gap:12px}
+  .qk-lembaran .lencana{width:42px;height:42px;flex:none;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#e6f4ea,#d2ecd9);color:#15803d}
+  .qk-lembaran .lencana .qk-ik{width:22px;height:22px}
+  .qk-lembaran .judul{flex:1;min-width:0}
+  .qk-lembaran .judul small{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#15803d;margin-bottom:2px}
+  .qk-lembaran .judul b{display:block;font-size:17px;line-height:1.3;color:#2b1d0e}
+  .qk-lembaran .judul span{display:block;margin-top:3px;font-size:12.5px;font-weight:700;color:#8a7458}
+  .qk-lembaran .tutup{width:32px;height:32px;flex:none;border:0;border-radius:50%;background:#f3ebdb;color:#6a5236;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s}
+  .qk-lembaran .tutup:hover{background:#eadfc8}.qk-lembaran .tutup .qk-ik{width:15px;height:15px}
+  .qk-lembaran .ar{margin:14px 0 4px;padding:10px 12px;border-radius:14px;background:#faf5ea;border:1px solid #efe5cf;font-family:'Amiri Quran','Amiri',serif;font-size:19px;line-height:1.9;direction:rtl;text-align:right;color:#2b2118;max-height:96px;overflow:hidden;position:relative;-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}
+  .qk-lembaran .ar:empty{display:none}
+  .qk-lembaran .setor{margin-top:14px;width:100%;display:flex;align-items:center;gap:12px;padding:13px 16px;border:0;border-radius:16px;background:linear-gradient(135deg,#6b4423,#4a2f14);color:#fff;cursor:pointer;text-align:left;box-shadow:0 12px 24px -12px rgba(74,47,20,.8);transition:transform .18s cubic-bezier(.2,.9,.25,1.2),box-shadow .18s}
+  .qk-lembaran .setor:hover{transform:translateY(-1px);box-shadow:0 16px 28px -12px rgba(74,47,20,.9)}.qk-lembaran .setor:active{transform:scale(.985)}
+  .qk-lembaran .setor .bul{width:38px;height:38px;flex:none;border-radius:50%;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center}
+  .qk-lembaran .setor .bul .qk-ik{width:19px;height:19px}
+  .qk-lembaran .setor b{display:block;font-size:14.5px}.qk-lembaran .setor small{display:block;font-size:11.5px;font-weight:600;opacity:.78;margin-top:1px}
+  .qk-lembaran .setor>.qk-ik{margin-left:auto;width:18px;height:18px;opacity:.8}
+  .qk-lembaran .opsi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .qk-lembaran .opsi button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:11px 6px;border:1px solid #ece2cc;border-radius:14px;background:#fff;color:#4a3720;font-weight:700;font-size:12px;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+  .qk-lembaran .opsi button:hover{background:#fbf6ea;border-color:#dccdaf}.qk-lembaran .opsi button:active{transform:scale(.97)}
+  .qk-lembaran .opsi .qk-ik{width:19px;height:19px;color:#8a6a3c}
+  @keyframes qk-lembar-masuk{from{opacity:0;transform:translate(-50%,40px) scale(.97)}to{opacity:1;transform:translate(-50%,0)}}
+  @keyframes qk-lembar-keluar{to{opacity:0;transform:translate(-50%,30px) scale(.98)}}
+  @keyframes qk-pudar-masuk{from{opacity:0}}
+  @keyframes qk-pudar-keluar{to{opacity:0}}
+  /* layar penuh */
+  .qk-penuh-tb{width:36px;height:36px;flex:none;border-radius:50%;border:1px solid #dccdaf;background:#fff;color:#5a3b1c;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s,transform .15s}
+  .qk-penuh-tb:hover{background:#fbf6ea}.qk-penuh-tb:active{transform:scale(.94)}.qk-penuh-tb .qk-ik{width:17px;height:17px}
+  .qk.penuh{--qk-tinggi:100%;border-radius:0;background:radial-gradient(120% 85% at 50% 45%,#3b2c1c 0%,#22180e 62%,#140d07 100%);color:#f3e6cc;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);animation:qk-pudar-masuk .35s ease}
+  .qk.penuh.semu{position:fixed!important;inset:0!important;z-index:2147483000;width:auto!important;height:auto!important;margin:0!important}
+  .qk.penuh .qk-atas,.qk.penuh .qk-pemutar{background:rgba(20,14,8,.55);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-color:rgba(200,160,106,.16)}
+  .qk.penuh .qk-atas label{color:#cdb48a}
+  .qk.penuh .qk-atas select,.qk.penuh .qk-atas input,.qk.penuh .qk-atas .qk-tb,.qk.penuh .qk-pemutar select,.qk.penuh .qk-penuh-tb{background:rgba(255,255,255,.07);border-color:rgba(200,160,106,.26);color:#f3e6cc}
+  .qk.penuh select option{background:#fff;color:#2b2118}
+  .qk.penuh .qk-atas .qk-tb:hover,.qk.penuh .qk-penuh-tb:hover{background:rgba(255,255,255,.13)}
+  .qk.penuh .qk-atas .qk-tb.utama{background:#c8a06a;border-color:#c8a06a;color:#1c140c}
+  .qk.penuh .qk-sisi{background:rgba(255,255,255,.07);border-color:rgba(200,160,106,.26);color:#e2c99c}
+  .qk.penuh .qk-pemutar .ket{color:#e2d2b4}.qk.penuh .qk-pemutar .ket .qk-ik{color:#c8a06a}
+  .qk.penuh .qk-bulat{background:#c8a06a;color:#1c140c}
+  .qk.penuh .qk-nav{background:rgba(255,255,255,.1);color:#f3e6cc;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  .qk.penuh .qk-buka,.qk.penuh .qk-geserlapis>.qk-hal{filter:drop-shadow(0 22px 44px rgba(0,0,0,.6))}
+  .qk.penuh .qk-muat{color:#d9c3a0}
+  .qk:fullscreen{width:100%;height:100%}
+  .qk::backdrop{background:#140d07}
+  .qk-menu{position:absolute;z-index:20;color:#3b2a18;width:min(270px,86vw);background:#fffdf8;border:1px solid #e0d3b8;border-radius:14px;box-shadow:0 20px 44px -14px rgba(40,25,5,.45);padding:6px;animation:qk-muncul .16s ease}
   .qk-menu h5{margin:4px 8px 6px;font-size:12px;color:#8a7458;font-weight:800}
   .qk-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;background:none;border-radius:9px;text-align:left;font-size:13px;font-weight:700;color:#3b2a18;cursor:pointer}
   .qk-menu button:hover{background:#f6efe0}.qk-menu button.utama{background:#e6f4ea;color:#14532d}
@@ -158,8 +228,16 @@
   .qk-bawaan{display:inline-flex;align-items:center;gap:6px}.qk-bawaan .qk-ik{width:13px;height:13px}
   .qk-toast .qk-ik{width:16px;height:16px;color:#facc15}
   @keyframes qk-muncul{from{opacity:0;transform:translateY(4px) scale(.98)}to{opacity:1;transform:none}}
-  .qk-tirai{position:absolute;inset:0;z-index:30;background:rgba(30,22,10,.42);display:flex;align-items:center;justify-content:center;padding:14px;animation:qk-muncul .18s ease}
-  .qk-kotak{width:min(460px,100%);max-height:100%;overflow:auto;background:#fffdf8;border-radius:16px;box-shadow:0 24px 60px -18px rgba(0,0,0,.5);padding:16px 18px}
+  @keyframes qk-hilang{to{opacity:0;transform:translateY(4px) scale(.98)}}
+  @keyframes qk-naik{from{opacity:0;transform:translateY(28px) scale(.98)}to{opacity:1;transform:none}}
+  @keyframes qk-turun{to{opacity:0;transform:translateY(22px) scale(.98)}}
+  .qk-menu{transform-origin:top center;animation:qk-muncul .2s cubic-bezier(.2,.9,.25,1)}
+  .qk-menu.keluar{animation:qk-hilang .14s ease forwards;pointer-events:none}
+  .qk-tirai.keluar{animation:qk-pudar-keluar .22s ease forwards;pointer-events:none}
+  .qk-tirai.keluar .qk-kotak{animation:qk-turun .22s ease forwards}
+  .qk-toast.keluar{animation:qk-pudar-keluar .25s ease forwards}
+  .qk-tirai{position:absolute;inset:0;z-index:30;background:rgba(30,22,10,.42);display:flex;align-items:center;justify-content:center;padding:14px;animation:qk-pudar-masuk .22s ease}
+  .qk-kotak{width:min(460px,100%);max-height:100%;overflow:auto;background:#fffdf8;color:#2b2118;border-radius:18px;box-shadow:0 24px 60px -18px rgba(0,0,0,.5);padding:16px 18px;animation:qk-naik .36s cubic-bezier(.2,.9,.25,1)}
   .qk-kotak h4{margin:0 0 10px;font-size:15px;font-weight:800;color:#3b2512;display:flex;align-items:center;justify-content:space-between;gap:10px}
   .qk-kotak .tutup{border:0;background:#f1e9d8;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:14px;color:#5a3b1c}
   .qk-ar{font-family:'Amiri Quran','Amiri',serif;font-size:24px;line-height:2.1;text-align:right;direction:rtl;color:#2b2118;margin-bottom:10px}
@@ -210,16 +288,22 @@
   #qk-cpop .cp-s.on{box-shadow:0 0 0 2px #fff,0 0 0 4px #5a3b1c}
   #qk-cpop .cp-note{margin-top:10px;font-size:10.5px;color:#6D7588;line-height:1.35}
   .qk-aksi{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
-  .qk-toast{display:flex;align-items:center;gap:8px;position:absolute;left:50%;bottom:74px;transform:translateX(-50%);z-index:40;background:#2d2418;color:#fff;font-size:12.5px;font-weight:700;padding:9px 14px;border-radius:12px;box-shadow:0 10px 26px -8px rgba(0,0,0,.4);max-width:90%;text-align:center;animation:qk-muncul .2s ease}
+  .qk-toast{display:flex;align-items:center;gap:8px;position:absolute;left:50%;top:64px;transform:translateX(-50%);z-index:40;background:#2d2418;color:#fff;font-size:12.5px;font-weight:700;padding:9px 14px;border-radius:12px;box-shadow:0 10px 26px -8px rgba(0,0,0,.4);max-width:90%;text-align:center;animation:qk-muncul .2s ease}
   @media (max-width:640px){
-    .qk-panggung{padding:6px 4px;align-items:flex-start}
+    .qk-panggung{padding:6px 4px}
     .qk-nav{display:none}
+    .qk-atas{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.qk-atas::-webkit-scrollbar{display:none}
+    .qk-atas>*{flex:none}
+    .qk-tirai{align-items:flex-end;padding:0}
+    .qk-kotak{width:100%;max-height:88%;border-radius:22px 22px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+    .qk-lembaran{bottom:0;width:100%;border-radius:24px 24px 0 0;border-bottom:0;padding:10px 16px calc(16px + env(safe-area-inset-bottom))}
+    .qk-lembaran .judul b{font-size:16px}
+    .qk-rentang{bottom:10px;font-size:12px}
     .qk-atas select{max-width:150px}
     .qk-sembunyi-hp{display:none!important}
     .qk-atas{padding:6px 8px;gap:5px}.qk-atas label{font-size:0}.qk-atas label select,.qk-atas label input{font-size:12px}
     .qk-atas select[data-qk="surah"]{max-width:132px}
     .qk-pemutar{flex-wrap:nowrap;padding:6px 8px;gap:6px}.qk-pemutar .ket{min-width:0;font-size:11px}.qk-pemutar select{max-width:108px;font-size:11px}
-    .qk-rentang{padding:6px 8px;gap:5px;font-size:11.5px}.qk-rentang .isi{flex-basis:100%}.qk-rentang .qk-tb{height:28px;padding:0 9px;font-size:11.5px}
   }`;
 
   function pasangGaya() {
@@ -249,14 +333,14 @@
   function muatHal(p) {
     if (cacheHal.has(p)) return cacheHal.get(p);
     const janji = ambilJson(`${API}/verses/by_page/${p}?words=true&word_fields=code_v1,line_number,text_uthmani&per_page=60`)
-      .then((d) => susunHal(p, d.verses)).catch((e) => { cacheHal.delete(p); throw e; });
+      .then((d) => { const h = susunHal(p, d.verses); siapHal.set(p, h); return h; }).catch((e) => { cacheHal.delete(p); throw e; });
     cacheHal.set(p, janji);
     return janji;
   }
   function muatFont(p) {
     if (fontSiap.has(p)) return fontSiap.get(p);
     const f = new FontFace('qkp' + p, `url(${FONT_HAL(p)}) format('woff2')`, { display: 'block' });
-    const janji = f.load().then((ff) => { document.fonts.add(ff); }).catch((e) => { fontSiap.delete(p); throw e; });
+    const janji = f.load().then((ff) => { document.fonts.add(ff); fontOk.add(p); }).catch((e) => { fontSiap.delete(p); throw e; });
     fontSiap.set(p, janji);
     return janji;
   }
@@ -319,11 +403,12 @@
     const lebar = pg.clientWidth, tinggi = pg.clientHeight;
     const hp = lebar < 640;
     const dua = !hp && lebar > tinggi * 1.05 && lebar >= 860;
-    const padX = hp ? 22 : dua ? 88 : 110, padY = hp ? 14 : 20;
+    const padX = hp ? 18 : dua ? 88 : 110, padY = hp ? 14 : 20;
     const rasio = 0.655;    // lebar : tinggi halaman mushaf Madinah
+    // halaman selalu muat utuh di layar: dibatasi tinggi maupun lebar panggung
     let h = tinggi - padY, w = h * rasio;
     const maxW = (lebar - padX) / (dua ? 2 : 1);
-    if (w > maxW || hp) { w = Math.min(maxW, hp ? lebar - padX : maxW); h = w / rasio; }
+    if (w > maxW) { w = maxW; h = w / rasio; }
     w = Math.floor(w); h = Math.floor(h);
     return { dua, w, h, hp };
   }
@@ -348,6 +433,7 @@
     const tepi = Math.round(w * 0.018), tebal = Math.round(w * 0.05), ruang = Math.round(w * 0.022);
     const gaya = `--qk-w:${w}px;--qk-h:${h}px;--qk-tepi:${tepi}px;--qk-tebal:${tebal}px;--qk-pita:${Math.max(12, Math.round(tebal * 0.9))}px;--qk-ruang:${ruang}px`;
     const ukur = { h, atas: tepi + tebal + ruang, tebal, tepi };
+    Q.gaya = gaya; Q.ukur = ukur;
     // halaman lama disimpan untuk animasi membalik
     const animasi = opsiT.arah && !kurangiGerak() ? [...buka.querySelectorAll('.qk-hal')].map((el) => ({ el, r: el.getBoundingClientRect() })) : null;
     const kerangka = () => { buka.innerHTML = daftar.map((x, i) => `<div class="qk-hal ${kelasHal(x, daftar.length, i)}" data-hal="${x}" style="${gaya}">
@@ -374,7 +460,7 @@
       else Q.surahNow = data[0].surahPertama;
       segarkanAtas();
       tandaiSemua();
-      if (klonLama) animasiBalik(klonLama, [...buka.querySelectorAll('.qk-hal')], opsiT.arah);
+      if (klonLama) (opsiT.geser ? animasiGeser : animasiBalik)(klonLama, [...buka.querySelectorAll('.qk-hal')], opsiT.arah);
       // halaman tetangga dimuat diam-diam agar membalik terasa cepat
       const sesudah = daftar[daftar.length - 1] + 1, sebelum = daftar[0] - 1;
       [sesudah, sesudah + 1, sebelum, sebelum - 1].filter((x) => x >= 1 && x <= TOTAL_HAL).forEach((x) => { muatHal(x).catch(() => {}); muatFont(x).catch(() => {}); });
@@ -445,6 +531,133 @@
     const bersih = () => lapis.remove();
     selesai.then(bersih, bersih);
     setTimeout(bersih, 1600);
+  }
+
+  /**
+   * Geser datar antar halaman dalam satu bentangan (mis. 7 → 8): seperti memindahkan pandangan
+   * dari halaman kanan ke halaman kiri buku yang sedang terbuka. Berikutnya = bergeser ke kanan.
+   */
+  function animasiGeser(lama, baru, arah) {
+    const pg = Q.el.querySelector('.qk-panggung'), rP = pg.getBoundingClientRect();
+    const L = lama[0], B = baru[0]; if (!L || !B) return;
+    const jarak = L.r.width + 24;
+    const lapis = document.createElement('div'); lapis.className = 'qk-geserlapis';
+    L.el.style.cssText += `;left:${L.r.left - rP.left}px;top:${L.r.top - rP.top}px;margin:0`;
+    lapis.appendChild(L.el); pg.appendChild(lapis);
+    const opsiA = { duration: 380, easing: 'cubic-bezier(.22,.8,.24,1)', fill: 'both' };
+    const a = L.el.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${arah * jarak}px)` }], opsiA);
+    B.animate([{ transform: `translateX(${-arah * jarak}px)` }, { transform: 'translateX(0)' }], opsiA);
+    const bersih = () => lapis.remove();
+    a.finished.then(bersih, bersih); setTimeout(bersih, 650);
+  }
+  const satuBentang = (a, b) => Math.ceil(a / 2) === Math.ceil(b / 2);
+
+  /* ---------- geser real-time dengan jari (HP, satu halaman) ---------- */
+  function pasangSeret(pg) {
+    let S = null;
+    const halSkrg = () => Q.el.querySelector('.qk-buka');
+    const siapkan = (arah) => {
+      if (S.lapis) { S.lapis.remove(); S.lapis = null; }
+      S.arah = arah; S.tujuan = Q.hal + arah;
+      S.mode = 'tahan';
+      if (Q.tata.dua) { S.mode = 'balik'; return; }
+      if (S.tujuan < 1 || S.tujuan > TOTAL_HAL) { S.mode = 'tepi'; return; }
+      if (!satuBentang(Q.hal, S.tujuan)) { S.mode = 'balik'; return; }
+      const d = siapHal.get(S.tujuan);
+      if (!d || !fontOk.has(S.tujuan) || !Q.gaya) { S.mode = 'balik'; return; }
+      const rH = S.rH; if (!rH) { S.mode = 'balik'; return; }
+      const rP = pg.getBoundingClientRect();
+      const sblm = siapHal.get(S.tujuan - 1);
+      const lapis = document.createElement('div'); lapis.className = 'qk-geserlapis';
+      lapis.innerHTML = htmlHal(d, kelasHal(S.tujuan, 1, 0), Q.gaya, sblm ? sblm.rubAkhir : null, Q.ukur);
+      pg.appendChild(lapis);
+      const el = lapis.firstElementChild;
+      el.style.left = (rH.left - rP.left) + 'px'; el.style.top = (rH.top - rP.top) + 'px';
+      pasUkuran(el); tandaiSemua();
+      S.lapis = lapis; S.el = el; S.jarak = rH.width + 24; S.mode = 'geser';
+    };
+    const gerak = (dx, transisi) => {
+      const b = halSkrg();
+      const tr = transisi ? 'transform .3s cubic-bezier(.22,.8,.24,1)' : 'none';
+      b.style.transition = tr; b.style.transform = dx ? `translateX(${dx}px)` : '';
+      if (S && S.el) { S.el.style.transition = tr; S.el.style.transform = `translateX(${dx - S.arah * S.jarak}px)`; }
+    };
+    pg.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1 || e.target.closest('.qk-rentang,.qk-nav,.qk-menu') || (S && S.sibuk)) { if (S && !S.sibuk) S = null; return; }
+      S = { x0: e.touches[0].clientX, y0: e.touches[0].clientY, t0: Date.now(), arah: 0, mode: null, dx: 0 };
+    }, { passive: true });
+    pg.addEventListener('touchmove', (e) => {
+      if (!S || S.sibuk || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - S.x0, dy = e.touches[0].clientY - S.y0;
+      if (!S.mode) {
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        if (Math.abs(dx) < Math.abs(dy) * 1.2) { S = null; return; }
+        tutupMenu();
+        const h0 = halSkrg().querySelector('.qk-hal'); S.rH = h0 ? h0.getBoundingClientRect() : null;
+      }
+      const arah = dx > 0 ? 1 : -1;   // jari ke kanan = halaman berikutnya (mushaf dibuka dari kanan)
+      if (arah !== S.arah) siapkan(arah);
+      S.dx = dx;
+      if (S.mode === 'geser') gerak(dx);
+      else gerak(dx * (S.mode === 'tepi' ? 0.18 : 0.1));   // halaman lain bentangan: sedikit ikut jari, lalu dibalik 3D
+    }, { passive: true });
+    const lepas = async () => {
+      if (!S || !S.mode || S.sibuk) { S = null; return; }
+      const z = S; z.sibuk = true; Q.baruSeret = Date.now();
+      const dt = Math.max(1, Date.now() - z.t0), v = Math.abs(z.dx) / dt;
+      const cukup = Math.abs(z.dx) > 70 || (v > 0.45 && Math.abs(z.dx) > 30);
+      if (z.mode === 'geser') {
+        const jadi = Math.abs(z.dx) > z.jarak * 0.22 || (v > 0.45 && Math.abs(z.dx) > 30);
+        gerak(jadi ? z.arah * z.jarak : 0, true);
+        await tunda(310);
+        if (jadi) { await tampilkan(z.tujuan, { diam: true }); }
+        const b = halSkrg(); b.style.transition = 'none'; b.style.transform = '';
+        if (z.lapis) z.lapis.remove();
+        if (!jadi) tandaiSemua();
+      } else {
+        const b = halSkrg(); b.style.transition = 'transform .2s ease'; b.style.transform = '';
+        if (cukup && z.mode === 'balik') { await tunda(120); b.style.transition = ''; balik(z.arah); }
+      }
+      if (S === z) S = null;
+    };
+    pg.addEventListener('touchend', lepas, { passive: true });
+    pg.addEventListener('touchcancel', lepas, { passive: true });
+  }
+
+  /* ---------- layar penuh ---------- */
+  const elPenuh = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+  function segarkanPenuh() {
+    if (!Q) return;
+    const asli = elPenuh() === Q.el;
+    if (!asli && !Q.semu) Q.el.classList.remove('penuh');
+    else Q.el.classList.add('penuh');
+    Q.el.classList.toggle('semu', !!Q.semu && !asli);
+    const b = Q.el.querySelector('[data-qk="penuh"]');
+    if (b) { const on = Q.el.classList.contains('penuh'); b.innerHTML = ik(on ? 'kecil' : 'layar'); b.title = on ? 'Keluar layar penuh' : 'Layar penuh'; b.setAttribute('aria-label', b.title); }
+  }
+  async function aturPenuh(mau) {
+    const on = Q.el.classList.contains('penuh');
+    if (mau == null) mau = !on;
+    if (mau === on) return;
+    if (mau) {
+      const minta = Q.el.requestFullscreen || Q.el.webkitRequestFullscreen;
+      let ok = false;
+      if (minta) { try { await minta.call(Q.el, { navigationUI: 'hide' }); ok = true; } catch (e) {} }
+      if (!ok) { Q.semu = true; Q.overflowLama = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden'; }
+    } else {
+      if (Q.semu) { Q.semu = false; document.documentElement.style.overflow = Q.overflowLama || ''; }
+      if (elPenuh() === Q.el) { try { await (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} }
+    }
+    segarkanPenuh();
+  }
+
+  /** Tutup elemen dengan animasi keluar, lalu hapus. */
+  function tutupHalus(el) {
+    if (!el || el.dataset.keluar) return;
+    el.dataset.keluar = '1'; el.classList.add('keluar');
+    let selesai = false; const hapus = () => { if (!selesai) { selesai = true; el.remove(); } };
+    el.addEventListener('animationend', (e) => { if (e.target === el) hapus(); });
+    setTimeout(hapus, 420);
   }
 
   const NAMA_RUB = { 1: ['الحِزْب'], 2: ['رُبُع', 'الحِزْب'], 3: ['نِصْف', 'الحِزْب'], 0: ['ثَلاثَة', 'أَرْبَاع', 'الحِزْب'] };
@@ -541,27 +754,98 @@
     if (Q.terakhir) lj.innerHTML = `${ik('penanda')} <span class="qk-sembunyi-hp">Lanjut:</span> ${esc(labelAyat(Q.terakhir.k))}`;
   }
 
+  function labelRentang(r) {
+    const A = pecah(r.awal), B = pecah(r.akhir);
+    return A.s === B.s ? (A.a === B.a ? labelAyat(r.awal) : `${namaSurah(A.s)} ${A.a}–${B.a}`) : `${labelAyat(r.awal)} – ${labelAyat(r.akhir)}`;
+  }
+  const jumlahAyat = (r) => { try { return daftarAyat(r.awal, r.akhir).length; } catch (e) { return 0; } };
+  /** Pil mengambang di bawah halaman: petunjuk langkah berikutnya / ringkasan rentang hafalan. */
   function segarkanRentang() {
-    const bar = Q.el.querySelector('.qk-rentang');
-    if (Q.rentang) {
-      bar.style.display = '';
-      bar.innerHTML = `<span class="isi">${ik('centang')}<span>Hafalan: ${esc(labelAyat(Q.rentang.awal))} s/d ${esc(labelAyat(Q.rentang.akhir))}</span></span>
-        <button class="qk-tb" data-qk="putar-rentang">${ik('putar')}Putar</button><button class="qk-tb" data-qk="ulang-rentang">${ik('ulang')}Ulangi</button>
-        ${O.onRentang ? '<button class="qk-tb utama" data-qk="pakai-rentang">Gunakan</button>' : ''}<button class="qk-tb" data-qk="hapus-rentang" title="Hapus pilihan" aria-label="Hapus pilihan">${ik('tutup')}</button>`;
-    } else if (Q.pilihAwal) {
-      bar.style.display = '';
-      bar.innerHTML = `<span class="isi">${ik('awal')}<span>Ayat awal: ${esc(labelAyat(Q.pilihAwal))} — mohon ketuk <b>ayat akhir</b> yang dihafal</span></span><button class="qk-tb" data-qk="hapus-rentang">Batal</button>`;
-    } else bar.style.display = 'none';
+    const pg = Q.el.querySelector('.qk-panggung'); if (!pg) return;
+    let bar = pg.querySelector('.qk-rentang:not(.keluar)');
+    let isi = '', kelas = '', kunciP = '';
+    if (Q.rentang && !Q.lembaran) {
+      kunciP = 'r' + Q.rentang.awal + Q.rentang.akhir + (O.onRentang ? 1 : 0);
+      isi = `<span class="isi" data-qk="buka-lembar" role="button" tabindex="0">${ik('centang')}<span>${esc(labelRentang(Q.rentang))}<small>${jumlahAyat(Q.rentang)} ayat</small></span></span>
+        ${O.onRentang ? `<button class="qk-tb utama" data-qk="pakai-rentang">${ik('mik')}Setor</button>` : `<button class="qk-tb" data-qk="buka-lembar">Pilihan</button>`}
+        <button class="qk-tb ikon" data-qk="hapus-rentang" title="Hapus pilihan" aria-label="Hapus pilihan">${ik('tutup')}</button>`;
+    } else if (Q.pilihAwal && !Q.rentang) {
+      kunciP = 'a' + Q.pilihAwal; kelas = 'tunggu';
+      isi = `<span class="isi">${ik('akhir')}<span>Ketuk ayat akhir<small>mulai ${esc(labelAyat(Q.pilihAwal))}</small></span></span><button class="qk-tb" data-qk="hapus-rentang">Batal</button>`;
+    }
+    if (bar && bar.dataset.kunci === kunciP) return;
+    if (bar) tutupHalus(bar);
+    if (!isi) return;
+    bar = document.createElement('div'); bar.className = 'qk-rentang ' + kelas; bar.dataset.kunci = kunciP; bar.innerHTML = isi;
+    pg.appendChild(bar);
+  }
+
+  /** Pop up halus setelah awal–akhir hafalan ditandai: jelas langkah berikutnya. */
+  function bukaLembar() {
+    if (!Q.rentang) return;
+    tutupLembar(true);
+    const r = Q.rentang, n = jumlahAyat(r);
+    const latar = document.createElement('div'); latar.className = 'qk-latar';
+    const L = document.createElement('div'); L.className = 'qk-lembaran'; L.setAttribute('role', 'dialog'); L.setAttribute('aria-label', 'Rentang hafalan');
+    L.innerHTML = `<div class="pegangan"></div>
+      <div class="kepala"><div class="lencana">${ik('centang')}</div>
+        <div class="judul"><small>Hafalan ditandai</small><b>${esc(labelRentang(r))}</b><span>${n} ayat · ${esc(labelAyat(r.awal))} s/d ${esc(labelAyat(r.akhir))}</span></div>
+        <button class="tutup" data-l="kecil" aria-label="Tutup">${ik('tutup')}</button></div>
+      <div class="ar"></div>
+      ${O.onRentang ? `<button class="setor" data-l="setor"><span class="bul">${ik('mik')}</span><span><b>Setor hafalan ini</b><small>Rekam bacaan Anda lalu kirim laporan</small></span>${ik('kanan')}</button>` : ''}
+      <div class="opsi">
+        <button data-l="dengar">${ik('suara')}Dengarkan</button>
+        <button data-l="ulang">${ik('ulang')}Pengulangan</button>
+        <button data-l="ubah">${ik('pena')}Pilih ulang</button>
+      </div>`;
+    Q.el.appendChild(latar); Q.el.appendChild(L);
+    Q.lembaran = { L, latar }; segarkanRentang();
+    // cuplikan teks ayat awal
+    (async () => {
+      try {
+        if (!cacheTerjemah.has(r.awal)) cacheTerjemah.set(r.awal, ambilJson(`${API}/verses/by_key/${r.awal}?translations=${TERJEMAH_ID}&fields=text_uthmani`));
+        const d = await cacheTerjemah.get(r.awal);
+        if (Q && Q.lembaran && Q.lembaran.L === L) L.querySelector('.ar').textContent = d.verse.text_uthmani + ' ﴿' + angkaAr(pecah(r.awal).a) + '﴾';
+      } catch (e) { cacheTerjemah.delete(r.awal); }
+    })();
+    const tutup = () => tutupLembar();
+    latar.addEventListener('click', tutup);
+    L.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-l]'); if (!b) return;
+      e.stopPropagation();
+      const a = b.dataset.l;
+      if (a === 'kecil') return tutup();
+      if (a === 'setor') { tutupLembar(); return pakaiRentang(); }
+      if (a === 'dengar') { tutupLembar(); return putar(Object.assign({}, Q.ulang || { tiapAyat: 1, rentang: 1, jeda: 0 }, Q.rentang)); }
+      if (a === 'ulang') { tutupLembar(); return bukaPengulangan(Q.rentang); }
+      if (a === 'ubah') { Q.rentang = null; Q.pilihAwal = null; tutupLembar(); tulisSimpan(); tandaiSemua(); toast('Ketuk ayat awal hafalan, lalu pilih “Tandai ayat awal hafalan”.', 3200, 'awal'); }
+    });
+  }
+  function tutupLembar(langsung) {
+    if (!Q || !Q.lembaran) return;
+    const { L, latar } = Q.lembaran; Q.lembaran = null;
+    if (langsung) { L.remove(); latar.remove(); return; }
+    tutupHalus(L); tutupHalus(latar);
+    segarkanRentang();
+  }
+  function pakaiRentang() {
+    if (!Q.rentang || !O.onRentang) return;
+    O.onRentang({ awal: Q.rentang.awal, akhir: Q.rentang.akhir, label: `${labelAyat(Q.rentang.awal)} s/d ${labelAyat(Q.rentang.akhir)}`, jumlah: jumlahAyat(Q.rentang) });
+  }
+  function tetapkanAkhir(k) {
+    let a1 = Q.pilihAwal, a2 = k; if (urut(a2) < urut(a1)) [a1, a2] = [a2, a1];
+    Q.rentang = { awal: a1, akhir: a2 }; Q.pilihAwal = null; Q.dipilih = null; tulisSimpan();
+    bukaLembar(); tandaiSemua();
   }
 
   function toast(t, ms, ikon) {
     const lama = Q.el.querySelector('.qk-toast'); if (lama) lama.remove();
     const d = document.createElement('div'); d.className = 'qk-toast'; d.innerHTML = (ikon ? ik(ikon) : '') + `<span>${esc(t)}</span>`; Q.el.appendChild(d);
-    setTimeout(() => d.remove(), ms || 2600);
+    setTimeout(() => tutupHalus(d), ms || 2600);
   }
 
   /* ---------- menu ayat ---------- */
-  function tutupMenu() { const m = Q.el.querySelector('.qk-menu'); if (m) m.remove(); }
+  function tutupMenu() { Q.el.querySelectorAll('.qk-menu:not(.keluar)').forEach(tutupHalus); }
   function bukaMenu(k, x, y) {
     tutupMenu();
     Q.dipilih = k; tandaiSemua();
@@ -588,12 +872,8 @@
       if (aksi === 'dengar') return putar({ awal: k, akhir: k, tiapAyat: 1, rentang: 1, jeda: 0 });
       if (aksi === 'ulang') return bukaPengulangan({ awal: k, akhir: Q.rentang && urut(Q.rentang.akhir) >= urut(k) ? Q.rentang.akhir : k });
       if (aksi === 'terakhir') { Q.terakhir = { k, t: Date.now() }; tulisSimpan(); tandaiSemua(); segarkanAtas(); toast('Ditandai: terakhir dibaca ' + labelAyat(k), 0, 'penanda'); if (O.onTerakhir) O.onTerakhir(k); return; }
-      if (aksi === 'awal') { Q.rentang = null; Q.pilihAwal = k; Q.dipilih = null; tulisSimpan(); tandaiSemua(); toast('Ayat awal ditandai. Sekarang mohon ketuk ayat akhir yang dihafal.', 3600, 'awal'); return; }
-      if (aksi === 'akhir') {
-        let a1 = Q.pilihAwal, a2 = k; if (urut(a2) < urut(a1)) [a1, a2] = [a2, a1];
-        Q.rentang = { awal: a1, akhir: a2 }; Q.pilihAwal = null; Q.dipilih = null; tulisSimpan(); tandaiSemua();
-        toast(`Hafalan: ${labelAyat(a1)} s/d ${labelAyat(a2)}`, 3200, 'centang');
-      }
+      if (aksi === 'awal') { tutupLembar(true); Q.rentang = null; Q.pilihAwal = k; Q.dipilih = null; tulisSimpan(); tandaiSemua(); segarkanPemutar(); return; }
+      if (aksi === 'akhir') tetapkanAkhir(k);
     });
   }
 
@@ -601,7 +881,7 @@
     const t = document.createElement('div'); t.className = 'qk-tirai';
     t.innerHTML = `<div class="qk-kotak"><h4><span>${ik('buku')}${esc(labelAyat(k))}</span><button class="tutup" aria-label="Tutup">${ik('tutup')}</button></h4><div class="qk-isi-tj"><div class="qk-muat" style="position:static;padding:20px"><i></i> Memuat terjemahan…</div></div></div>`;
     Q.el.appendChild(t);
-    t.addEventListener('click', (e) => { if (e.target === t || e.target.closest('.tutup')) t.remove(); });
+    t.addEventListener('click', (e) => { if (e.target === t || e.target.closest('.tutup')) tutupHalus(t); });
     try {
       if (!cacheTerjemah.has(k)) cacheTerjemah.set(k, ambilJson(`${API}/verses/by_key/${k}?translations=${TERJEMAH_ID}&fields=text_uthmani`));
       const d = await cacheTerjemah.get(k);
@@ -651,14 +931,14 @@
       if (n === 's2') v('a2').innerHTML = opsiAyat(+v('s2').value, SURAH[+v('s2').value - 1].ayat);
     });
     t.addEventListener('click', (e) => {
-      if (e.target === t || e.target.closest('.tutup')) return t.remove();
+      if (e.target === t || e.target.closest('.tutup')) return tutupHalus(t);
       const b = e.target.closest('[data-u]'); if (!b || b.tagName !== 'BUTTON') return;
-      if (b.dataset.u === 'henti') { berhenti(); t.remove(); return; }
+      if (b.dataset.u === 'henti') { berhenti(); tutupHalus(t); return; }
       let a1 = kunci(+v('s1').value, +v('a1').value), a2 = kunci(+v('s2').value, +v('a2').value);
       if (urut(a2) < urut(a1)) [a1, a2] = [a2, a1];
       Q.ulang = { tiapAyat: +v('tiapAyat').value, jeda: +v('jeda').value, rentang: +v('rentang').value };
       Q.qari = v('qari').value; const sq = Q.el.querySelector('[data-qk="qari"]'); if (sq) sq.value = Q.qari;
-      tulisSimpan(); t.remove();
+      tulisSimpan(); tutupHalus(t);
       putar(Object.assign({ awal: a1, akhir: a2 }, Q.ulang));
     });
   }
@@ -749,16 +1029,22 @@
         <div class="qk-buka"></div>
         <button class="qk-nav kanan" data-qk="sebelum" title="Halaman sebelumnya" aria-label="Halaman sebelumnya">${ik('kanan')}</button>
       </div>
-      <div class="qk-rentang" style="display:none"></div>
       <div class="qk-pemutar">
         <button class="qk-bulat" data-qk="putar" title="Putar" aria-label="Putar">${ik('putar')}</button>
         <span class="ket"></span>
         <select data-qk="qari" title="Qari">${QARI.map(([v, n]) => `<option value="${v}"${v === Q.qari ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
+        <button class="qk-penuh-tb" data-qk="penuh" title="Layar penuh" aria-label="Layar penuh">${ik('layar')}</button>
       </div>`;
 
     el.addEventListener('click', (e) => {
+      if (Q.baruSeret && Date.now() - Q.baruSeret < 400) return;
       const kata = e.target.closest('.qk-k');
-      if (kata) { e.stopPropagation(); bukaMenu(kata.dataset.a, e.clientX, e.clientY); segarkanPemutar(); return; }
+      if (kata && kata.closest('.qk-buka')) {
+        e.stopPropagation();
+        // sedang memilih rentang: ketukan berikutnya langsung menjadi ayat akhir
+        if (Q.pilihAwal && !Q.rentang) { tutupMenu(); tetapkanAkhir(kata.dataset.a); segarkanPemutar(); return; }
+        bukaMenu(kata.dataset.a, e.clientX, e.clientY); segarkanPemutar(); return;
+      }
       if (!e.target.closest('.qk-menu')) { tutupMenu(); if (Q.dipilih) { Q.dipilih = null; tandaiSemua(); segarkanPemutar(); } }
       const b = e.target.closest('[data-qk]'); if (!b || b.tagName === 'SELECT' || b.tagName === 'INPUT') return;
       const k = b.dataset.qk;
@@ -777,8 +1063,10 @@
       }
       if (k === 'putar-rentang' && Q.rentang) return putar(Object.assign({}, Q.ulang || { tiapAyat: 1, rentang: 1, jeda: 0 }, Q.rentang));
       if (k === 'ulang-rentang' && Q.rentang) return bukaPengulangan(Q.rentang);
-      if (k === 'hapus-rentang') { Q.rentang = null; Q.pilihAwal = null; tulisSimpan(); tandaiSemua(); return; }
-      if (k === 'pakai-rentang' && Q.rentang && O.onRentang) return O.onRentang({ awal: Q.rentang.awal, akhir: Q.rentang.akhir, label: `${labelAyat(Q.rentang.awal)} s/d ${labelAyat(Q.rentang.akhir)}` });
+      if (k === 'hapus-rentang') { Q.rentang = null; Q.pilihAwal = null; tutupLembar(); tulisSimpan(); tandaiSemua(); return; }
+      if (k === 'pakai-rentang') return pakaiRentang();
+      if (k === 'buka-lembar') return bukaLembar();
+      if (k === 'penuh') return aturPenuh();
     });
     el.addEventListener('change', (e) => {
       const k = e.target.dataset.qk;
@@ -788,16 +1076,16 @@
       if (k === 'juz') tampilkan(AWAL_JUZ[+e.target.value - 1]);
       if (k === 'qari') { Q.qari = e.target.value; tulisSimpan(); if (Q.putar) putar(Q.putar.set); }
     });
-    // geser (HP): kiri = halaman berikutnya (mushaf dibuka dari kanan)
-    let x0 = null, y0 = 0;
-    el.querySelector('.qk-panggung').addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
-    el.querySelector('.qk-panggung').addEventListener('touchend', (e) => {
-      if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
-      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) balik(dx > 0 ? 1 : -1);
-    }, { passive: true });
+    // geser (HP): jari ke kanan = halaman berikutnya (mushaf dibuka dari kanan).
+    // Dalam satu bentangan (7 ↔ 8) halaman ikut jari secara real-time; antar bentangan (8 ↔ 9) dibalik 3D.
+    pasangSeret(el.querySelector('.qk-panggung'));
+    Q.ubahPenuh = () => segarkanPenuh();
+    document.addEventListener('fullscreenchange', Q.ubahPenuh);
+    document.addEventListener('webkitfullscreenchange', Q.ubahPenuh);
     Q.tombolKey = (e) => {
       if (!Q || !document.body.contains(Q.el) || /INPUT|SELECT|TEXTAREA/.test((e.target.tagName || ''))) return;
-      if (e.key === 'ArrowLeft') balik(1); else if (e.key === 'ArrowRight') balik(-1); else if (e.key === 'Escape') { tutupMenu(); }
+      if (e.key === 'ArrowLeft') balik(1); else if (e.key === 'ArrowRight') balik(-1);
+      else if (e.key === 'Escape') { if (Q.el.querySelector('.qk-menu:not(.keluar)')) tutupMenu(); else if (Q.lembaran) tutupLembar(); else if (Q.semu) aturPenuh(false); }
     };
     document.addEventListener('keydown', Q.tombolKey);
     let tUbah = 0;
@@ -1032,7 +1320,7 @@
     t.addEventListener('input', pud); t.addEventListener('change', pud);
     t.addEventListener('click', (e) => {
       if (e.target === t && Date.now() - tutupPopPada < 400) return; // klik di luar hanya menutup pop-up warna
-      if (e.target === t || e.target.closest('.tutup')) { PemilihWarna.tutup(); return t.remove(); }
+      if (e.target === t || e.target.closest('.tutup')) { PemilihWarna.tutup(); return tutupHalus(t); }
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.tCp) {
         const k = b.dataset.tCp;
@@ -1059,7 +1347,8 @@
     const dasar = Q.tampil ? (arah > 0 ? Q.tampil[Q.tampil.length - 1] : Q.tampil[0]) : Q.hal;
     const tujuan = arah > 0 ? dasar + 1 : dasar - (langkah === 2 ? 2 : 1);
     if (tujuan < 1 || tujuan > TOTAL_HAL) return;
-    tutupMenu(); tampilkan(tujuan, { arah });
+    const geser = langkah === 1 && satuBentang(dasar, tujuan);
+    tutupMenu(); tampilkan(tujuan, { arah, geser });
   }
   async function keAyat(k) {
     try {
@@ -1067,7 +1356,6 @@
       Q.surahNow = pecah(k).s; Q.surahTerkunci = true;
       await tampilkan(d.verse.page_number);
       Q.dipilih = k; tandaiSemua(); segarkanPemutar();
-      const s = Q.el.querySelector(`.qk-k[data-a="${k}"]`); if (s && Q.tata.hp) s.scrollIntoView({ block: 'center', behavior: 'smooth' });
     } catch (e) { toast('Gagal membuka ayat. Periksa koneksi.'); }
   }
 
@@ -1093,9 +1381,15 @@
     rentang: () => (Q && Q.rentang ? Object.assign({}, Q.rentang) : null),
     terakhir: () => (Q && Q.terakhir ? Q.terakhir.k : null),
     labelAyat: (k) => labelAyat(k),
+    /** Elemen tempat dialog aplikasi induk dipasang (mushaf sedang layar penuh → di dalam mushaf). */
+    lapisan: () => (Q && Q.el.classList.contains('penuh') ? Q.el : null),
+    layarPenuh: (mau) => Q && aturPenuh(mau),
     tutup() {
       if (!Q) return;
       berhenti(true);
+      try { if (Q.el.classList.contains('penuh')) aturPenuh(false); } catch (e) {}
+      document.removeEventListener('fullscreenchange', Q.ubahPenuh);
+      document.removeEventListener('webkitfullscreenchange', Q.ubahPenuh);
       if (Q.ro) Q.ro.disconnect();
       document.removeEventListener('keydown', Q.tombolKey);
       PemilihWarna.tutup();

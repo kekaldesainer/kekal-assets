@@ -2254,6 +2254,9 @@
   .qk-at[data-st="cari"] .cincin{border-color:rgba(234,179,8,.9)}
   .qk-at[data-st="jeda"] .cincin{border-color:rgba(160,160,160,.7)}
   .qk-at[data-st="dengar"] .inti{background:rgba(20,83,45,.88)}
+  .qk-at .gema{position:absolute;inset:6px;border-radius:50%;pointer-events:none;--wg:34,197,94;box-shadow:0 0 0 calc(var(--lv,0) * 11px) rgba(var(--wg),calc(var(--lv,0) * .28)),0 0 calc(var(--lv,0) * 26px) rgba(var(--wg),calc(var(--lv,0) * .6));transition:box-shadow .08s linear}
+  .qk-at[data-st="cari"] .gema{--wg:234,179,8}
+  .qk-at[data-st] .inti{transform:scale(calc(1 + var(--lv,0) * .08));transition:transform .08s linear,background .3s ease}
   .qk-at-menu{position:absolute;z-index:46;width:236px;padding:12px;border-radius:24px;background:rgba(28,22,15,.92);box-shadow:0 24px 50px -16px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.1);display:grid;grid-template-columns:repeat(3,1fr);gap:6px;color:#fff;transform-origin:var(--ox,50%) var(--oy,50%);animation:qk-at-buka .26s cubic-bezier(.2,.9,.25,1.12)}
   .qk-at-menu.keluar{animation:qk-at-tutup .17s ease forwards;pointer-events:none}
   @keyframes qk-at-buka{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
@@ -2268,7 +2271,7 @@
   .qk-at-menu .judul{grid-column:1/-1;font-size:11px;font-weight:800;letter-spacing:.02em;color:rgba(255,255,255,.75);padding:0 4px 2px;display:flex;justify-content:space-between;align-items:center}
   .qk-at-menu .judul em{font-style:normal;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.1)}
   .qk-at-menu .judul em.ai{background:rgba(34,197,94,.22);color:#86efac}
-  .qk-at-status{position:absolute;z-index:44;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 20px);top:10px;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:999px;background:rgba(28,22,15,.88);color:#fff;font-size:12px;font-weight:700;box-shadow:0 10px 24px -10px rgba(0,0,0,.6);animation:qk-muncul .2s ease;white-space:nowrap}
+  .qk-at-status{position:absolute;z-index:44;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 20px);top:10px;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:999px;background:rgba(28,22,15,.88);color:#fff;font-size:12px;font-weight:700;box-shadow:0 10px 24px -10px rgba(0,0,0,.6);animation:qk-muncul .2s ease;white-space:normal;max-width:min(440px,calc(100% - 20px));box-sizing:border-box;border-radius:16px;line-height:1.35;text-align:center;justify-content:center}
   .qk-at-status:not(:has(button)){padding-right:12px}
   .qk-at-status button{min-height:0!important;border:0;border-radius:999px;padding:4px 10px;background:#fff;color:#1c140c;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer}
   .qk-at-status.keluar{animation:qk-pudar-keluar .25s ease forwards}
@@ -2302,7 +2305,7 @@
     const cfg = ujiBaca();
     Q.uji = { aktif: false, jalan: false, mode: cfg.mode || 'sembunyi', kunciHal: !!cfg.kunciHal, W: [], total: 0, P: 0, D: 0, rate: 8, aiStatus: '', dengarAkhir: '', finals: [] };
     const t = document.createElement('div'); t.className = 'qk-at'; t.tabIndex = 0; t.setAttribute('role', 'button'); t.setAttribute('aria-label', 'Penguji hafalan');
-    t.innerHTML = `<span class="cincin"></span><span class="inti">${ik('mik')}</span>`;
+    t.innerHTML = `<span class="gema"></span><span class="cincin"></span><span class="inti">${ik('mik')}</span>`;
     Q.el.appendChild(t); Q.uji.tombol = t;
     ujiTaruhTombol(false); ujiPasangGeser(t); ujiJadwalPudar();
     Q.uji.onOn = () => { if (Q && Q.uji && Q.uji.jalan) ujiAiMulai(); };
@@ -2356,14 +2359,19 @@
         ujiTaruhTombol(true); ujiJadwalPudar(); return;
       }
       if (m.lama || e.type === 'pointercancel') return;
-      // ketuk: saat penguji berjalan = jeda/lanjut, selain itu buka menu
-      if (Q.uji.aktif) { if (Q.uji.jalan) ujiJeda(); else ujiLanjut(); } else ujiBukaMenu();
+      // ketuk: saat penguji aktif = selesai lalu kembali ke menu; selain itu buka menu
+      if (Q.uji.aktif) { ujiSelesai(); setTimeout(() => { if (Q && Q.uji && !Q.uji.aktif) ujiBukaMenu(); }, 260); } else ujiBukaMenu();
     };
     t.addEventListener('pointerup', lepas); t.addEventListener('pointercancel', lepas);
     t.addEventListener('click', (e) => e.stopPropagation());
     t.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ujiBukaMenu(); } });
   }
-  function ujiTutupMenu() { Q.el.querySelectorAll('.qk-at-menu:not(.keluar)').forEach(tutupHalus); }
+  function ujiTutupMenu() {
+    if (Q.uji && Q.uji.luar) { document.removeEventListener('pointerdown', Q.uji.luar, true); Q.uji.luar = null; }
+    Q.el.querySelectorAll('.qk-at-menu:not(.keluar)').forEach(tutupHalus);
+  }
+  // label kunci mengikuti tampilan: 2 muka (landscape) atau 1 halaman (HP)
+  const labelKunci = () => (Q.tampil && Q.tampil.length > 1 ? 'Kunci di 2 halaman ini' : 'Kunci di halaman ini');
   function labelAi() {
     const st = Q.uji.aiStatus || ((window.SpeechRecognition || window.webkitSpeechRecognition) ? (navigator.onLine ? 'ai' : 'offline') : 'tidak');
     return st === 'ai' ? ['AI otomatis', 'Aktif (online)', true] : st === 'offline' ? ['Tanpa AI', 'Sedang offline', false] : ['Tanpa AI', 'Browser tak mendukung', false];
@@ -2373,14 +2381,20 @@
     if (Q.el.querySelector('.qk-at-menu:not(.keluar)')) return ujiTutupMenu();
     tutupMenu();
     const m = document.createElement('div'); m.className = 'qk-at-menu';
+    let aiOn = false;
+    // isi menu digambar ulang di tempat (tanpa menutup-membuka) agar setiap tombol tetap bisa diklik berkali-kali
+    const isi = () => {
     const mode = { sembunyi: 'Sembunyi', samar: 'Samar', awal: 'Huruf awal' }[U.mode];
-    const [aiJ, aiK, aiOn] = labelAi();
+    const [aiJ, aiK, aiAktif] = labelAi(); aiOn = aiAktif;
     m.innerHTML = `<div class="judul"><span>Penguji hafalan</span><em class="${aiOn ? 'ai' : ''}">${aiJ}</em></div>
       <button data-u="mulai" class="${U.jalan ? 'on' : ''}"><i>${ik(U.jalan ? 'jeda' : 'mik')}</i>${!U.aktif ? 'Mulai uji' : U.jalan ? 'Jeda' : 'Lanjut'}</button>
       <button data-u="mode"><i>${ik('mata')}</i>Kata belum dibaca<small>${mode}</small></button>
       <button data-u="ai" class="${aiOn ? 'on' : ''}"><i>${ik('ai')}</i>Kenali bacaan<small>${aiK}</small></button>
-      <button data-u="kunci" class="kunci ${U.kunciHal ? 'on' : ''}"><i>${ik(U.kunciHal ? 'gembok' : 'gembokbuka')}</i>Kunci di halaman ini<small>${U.kunciHal ? 'Aktif' : 'Mati'}</small></button>
+      <button data-u="kunci" class="kunci ${U.kunciHal ? 'on' : ''}"><i>${ik(U.kunciHal ? 'gembok' : 'gembokbuka')}</i>${labelKunci()}<small>${U.kunciHal ? 'Aktif' : 'Mati'}</small></button>
       ${U.aktif ? `<button data-u="selesai"><i>${ik('centang')}</i>Selesai</button>` : ''}`;
+    m.querySelectorAll('button').forEach((b) => { b.type = 'button'; });
+    };
+    isi();
     Q.el.appendChild(m);
     const k = Q.el.getBoundingClientRect(), b = U.tombol.getBoundingClientRect();
     const kanan = b.left - k.left > k.width / 2;
@@ -2396,13 +2410,17 @@
       const bt = e.target.closest('button'); if (!bt) return;
       const a = bt.dataset.u;
       if (a === 'mulai') { ujiTutupMenu(); if (!U.aktif) ujiMulai(); else if (U.jalan) ujiJeda(); else ujiLanjut(); }
-      else if (a === 'mode') { U.mode = U.mode === 'sembunyi' ? 'samar' : U.mode === 'samar' ? 'awal' : 'sembunyi'; ujiTulis(); ujiTerapkanMode(); ujiTutupMenu(); ujiBukaMenu(); }
+      else if (a === 'mode') { U.mode = U.mode === 'sembunyi' ? 'samar' : U.mode === 'samar' ? 'awal' : 'sembunyi'; ujiTulis(); ujiTerapkanMode(); isi(); }
       else if (a === 'ai') ujiStatus(aiOn ? 'Pengenal suara browser aktif otomatis saat online.' : (labelAi()[1] === 'Sedang offline' ? 'Offline: kata dibuka mengikuti suara (tanpa AI). AI menyala lagi otomatis saat online.' : 'Browser ini tidak punya pengenal suara. Kata dibuka mengikuti suara (tanpa AI).'), 3600);
-      else if (a === 'kunci') { U.kunciHal = !U.kunciHal; ujiTulis(); ujiTutupMenu(); ujiBukaMenu(); ujiStatus(U.kunciHal ? 'Dikunci di halaman ini: tidak pindah halaman/surah otomatis' : 'Kunci dilepas: halaman & surah mengikuti bacaan', 2600); }
+      else if (a === 'kunci') {
+        U.kunciHal = !U.kunciHal; ujiTulis(); isi();
+        const dua = Q.tampil && Q.tampil.length > 1;
+        ujiStatus(U.kunciHal ? (dua ? 'Dikunci di 2 halaman yang terbuka: tidak pindah halaman/surah otomatis' : 'Dikunci di halaman ini: tidak pindah halaman/surah otomatis') : 'Kunci dilepas: halaman & surah mengikuti bacaan', 2600);
+      }
       else if (a === 'selesai') { ujiTutupMenu(); ujiSelesai(); }
     });
-    const luar = (e) => { if (!m.contains(e.target) && !U.tombol.contains(e.target)) { ujiTutupMenu(); ujiJadwalPudar(); document.removeEventListener('pointerdown', luar, true); } };
-    setTimeout(() => document.addEventListener('pointerdown', luar, true), 0);
+    const luar = (e) => { if (!m.isConnected || m.classList.contains('keluar')) { document.removeEventListener('pointerdown', luar, true); return; } if (!m.contains(e.target) && !U.tombol.contains(e.target)) { ujiTutupMenu(); ujiJadwalPudar(); } };
+    setTimeout(() => { if (m.isConnected && !m.classList.contains('keluar')) { U.luar = luar; document.addEventListener('pointerdown', luar, true); } }, 0);
   }
   function ujiStatus(teks, ms, aksi) {
     const lama = Q.el.querySelector('.qk-at-status'); if (lama) lama.remove();
@@ -2499,12 +2517,33 @@
   }
 
   /* ---------- mulai / jeda / selesai ---------- */
+  function ujiPesanMik(e) {
+    const n = e && e.name;
+    if (n === 'NotAllowedError' || n === 'SecurityError') return 'Mikrofon tidak diizinkan. Klik ikon gembok/mikrofon di bilah alamat → izinkan. Di Mac, cek juga Pengaturan Sistem → Privasi → Mikrofon untuk browser ini.';
+    if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'Mikrofon tidak ditemukan di perangkat ini.';
+    if (n === 'NotReadableError' || n === 'AbortError') return 'Mikrofon sedang dipakai aplikasi lain (mis. Zoom/WhatsApp). Tutup dulu, lalu coba lagi.';
+    return 'Mikrofon tidak bisa dipakai' + (n ? ' (' + n + ')' : '') + '.';
+  }
+  // AudioContext wajib dibuat/dihidupkan langsung di dalam klik; bila dibuat sesudah izin mikrofon, Chrome/Safari menahannya (beku)
+  function ujiSiapkanAudio() {
+    const U = Q.uji, AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    if (!U.ctx || U.ctx.state === 'closed') { try { U.ctx = new AC(); } catch (e) { U.ctx = null; } }
+    if (U.ctx && U.ctx.state === 'suspended') U.ctx.resume().catch(() => {});
+  }
   async function ujiMulai() {
     const U = Q.uji;
+    if (U.memulai) return;
     berhenti(true); tutupMenu(); tutupLembar && tutupLembar(true);
     if (!U.sim) {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return ujiStatus('Mikrofon tidak tersedia di browser ini', 3200);
-      try { await ujiMik(); } catch (e) { return ujiStatus('Izin mikrofon ditolak. Izinkan mikrofon untuk memakai penguji.', 4200); }
+      if (!window.isSecureContext) return ujiStatus('Mikrofon hanya bisa dipakai di alamat https:// atau localhost.', 5200);
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return ujiStatus('Browser ini tidak mendukung mikrofon.', 4200);
+      ujiSiapkanAudio();
+      U.memulai = true; U.tombol.dataset.st = 'cari'; U.tombol.classList.remove('pudar'); clearTimeout(U.tPudar);
+      ujiStatus('Meminta izin mikrofon…', 60000);
+      const lama = setTimeout(() => { if (U.memulai) ujiStatus('Menunggu izin mikrofon — pilih “Izinkan” pada jendela izin browser (biasanya di dekat bilah alamat).', 60000); }, 4000);
+      try { await ujiMik(); }
+      catch (e) { U.memulai = false; clearTimeout(lama); delete U.tombol.dataset.st; ujiJadwalPudar(); return ujiStatus(ujiPesanMik(e), 7000); }
+      U.memulai = false; clearTimeout(lama);
     }
     U.aktif = true; U.awal = null; U.awalHal = null; U.terkunci = false; U.suaraMs = 0; U.anchors = 0;
     Q.el.classList.add('uji'); ujiTerapkanMode();
@@ -2518,14 +2557,27 @@
     const U = Q.uji;
     if (U.s && U.s.stream && U.s.stream.active) return;
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false } });
-    const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!U.ctx || U.ctx.state === 'closed') U.ctx = new AC();
+    const ctx = U.ctx;
     const an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(stream).connect(an);
     U.s = { stream, ctx, an, buf: new Float32Array(an.fftSize) };
   }
   function ujiLanjut(awal) {
     const U = Q.uji; if (!U.aktif) return;
+    if (!U.sim) ujiSiapkanAudio();
     const go = async () => {
-      if (!U.sim) { try { await ujiMik(); if (U.s.ctx.state === 'suspended') await U.s.ctx.resume(); } catch (e) { return ujiStatus('Mikrofon tidak bisa dipakai', 3000); } }
+      if (!U.sim) {
+        try { await ujiMik(); } catch (e) { return ujiStatus(ujiPesanMik(e), 6000); }
+        if (U.s.ctx.state === 'suspended') {
+          // jangan menunggu selamanya: bila browser masih menahan suara, hidupkan pada sentuhan berikutnya
+          await Promise.race([U.s.ctx.resume().catch(() => {}), tunda(700)]);
+          if (U.s.ctx.state === 'suspended') {
+            const bangunkan = () => { if (Q && Q.uji && Q.uji.s) Q.uji.s.ctx.resume().catch(() => {}); };
+            document.addEventListener('pointerdown', bangunkan, { once: true, capture: true });
+          }
+        }
+      }
       U.jalan = true; U.kalibrasi = U.floor ? 0.4 : 1.2; U.kal = []; U.diamMs = 1000; U.lev = 0; U.tLalu = performance.now();
       clearInterval(U.detak); U.detak = setInterval(ujiDetak, 50);
       U.tombol.dataset.st = 'cari'; U.tombol.classList.remove('pudar'); clearTimeout(U.tPudar);
@@ -2537,10 +2589,11 @@
   }
   function ujiJeda() {
     const U = Q.uji; U.jalan = false; clearInterval(U.detak); ujiAiBerhenti();
-    if (U.s) { try { U.s.stream.getTracks().forEach((t) => t.stop()); U.s.ctx.close(); } catch (e) {} U.s = null; }
+    // mikrofon dilepas, tetapi mesin suara hanya diistirahatkan (bukan ditutup) agar "Lanjut" tidak tertahan browser
+    if (U.s) { try { U.s.stream.getTracks().forEach((t) => t.stop()); U.s.ctx.suspend().catch(() => {}); } catch (e) {} U.s = null; }
     U.tombol.dataset.st = 'jeda'; U.tombol.style.setProperty('--lv', 0);
     U.tombol.querySelector('.inti').innerHTML = ik('jeda');
-    ujiStatus('Dijeda · ketuk tombol untuk lanjut', 2000);
+    ujiStatus('Dijeda · tekan lama tombol untuk lanjut', 2200);
   }
   function ujiSelesai(diam) {
     const U = Q.uji; if (!U) return;
@@ -2570,7 +2623,8 @@
     const suara = U.lev > ambang;
     if (suara) { U.diamMs = 0; U.suaraMs += dt * 1000; U.ayatSuara += dt; U.jedaDitangani = false; } else U.diamMs += dt * 1000;
     const bersuara = suara || U.diamMs < 170;
-    U.tombol.style.setProperty('--lv', Math.max(0, Math.min(1, (U.lev - U.floor) / (ambang * 3))).toFixed(2));
+    // denyut tombol: 0 (diam) saat hening, membesar mengikuti kerasnya suara
+    U.tombol.style.setProperty('--lv', Math.max(0, Math.min(1, (U.lev - ambang * 0.8) / (ambang * 4))).toFixed(2));
     // AI aktif tapi posisi belum dipastikan (mis. sedang membaca ta'awudz/basmalah) → tahan dulu
     const tahan = U.aiStatus === 'ai' && !U.terkunci && U.suaraMs < 4500;
     U.tombol.dataset.st = tahan && U.suaraMs > 300 ? 'cari' : 'dengar';
@@ -2580,6 +2634,8 @@
     }
     if (!suara && U.diamMs > 450 && !U.jedaDitangani) { U.jedaDitangani = true; ujiJedaAyat(); }
     // akhir halaman → lanjut ke halaman berikutnya (kecuali dikunci)
+    if (U.D >= U.total - 0.05 && U.total > 0 && U.kunciHal && !U.akhirKunci) { U.akhirKunci = true; ujiStatus(Q.tampil.length > 1 ? 'Akhir 2 halaman yang dikunci' : 'Akhir halaman yang dikunci', 2600); }
+    if (U.D < U.total - 1) U.akhirKunci = false;
     if (U.D >= U.total - 0.05 && U.total > 0 && !U.kunciHal && !U.pindahHal && Q.tampil && Q.tampil[Q.tampil.length - 1] < TOTAL_HAL) {
       U.pindahHal = true; U.lanjutHal = true; U.awal = 0; U.awalHal = null;
       setTimeout(() => { if (Q && Q.uji && Q.uji.aktif) balik(1); setTimeout(() => { if (Q && Q.uji) Q.uji.pindahHal = false; }, 1500); }, 350);
@@ -2651,7 +2707,7 @@
   function ujiCocokLokal(ekor) {
     const U = Q.uji, W = U.W; if (!W.length) return null;
     const kini = ujiIndeksDi(U.P);
-    const a = U.terkunci ? Math.max(0, kini - 40) : 0, z = U.terkunci ? Math.min(W.length - 1, kini + 25) : W.length - 1;
+    const a = 0, z = U.terkunci ? Math.min(W.length - 1, kini + 25) : W.length - 1;
     let terbaik = null;
     for (let lag = 0; lag <= 1; lag++) {
       const e = ekor.slice(0, ekor.length - lag); if (e.length < 1) continue;
@@ -2664,8 +2720,10 @@
           const s = mirip(e[m], W[i].n); if (s < 0.6) break;
           n++; skor += s; i--;
         }
-        const perlu = e.length === 1 ? 1 : 2;
-        if (n < perlu || (n === 1 && skor < 0.9)) continue;
+        // makin jauh ke belakang, makin banyak kata yang harus cocok (hindari salah loncat karena frasa umum)
+        const jauhMundur = U.terkunci && j < kini - 40;
+        const perlu = e.length === 1 ? 1 : jauhMundur ? 3 : 2;
+        if (n < perlu || (n === 1 && (skor < 0.9 || jauhMundur))) continue;
         const jarak = Math.abs(W[j].c0 - U.P);
         const nilai = n * 10 + skor - jarak / 400 - lag * 0.5;
         if (!terbaik || nilai > terbaik.nilai) terbaik = { j, n, nilai };
@@ -2724,9 +2782,11 @@
       const i = calon[0], k = ix.kunciKata[i];
       if (U.W.some((w) => w.k === k)) return;   // ayat itu ada di halaman ini (sudah ditangani lokal)
       const kembali = { hal: Q.hal, P: U.P, awal: U.awal };
+      const awalHal = U.W.length ? ix.kunciKata.indexOf(U.W[0].k) : -1;
+      const mengulang = awalHal > 0 && i < awalHal && awalHal - i < 400;   // ± 2 halaman sebelumnya
       U.lompat = { k, pos: ix.posKata[i] }; U.terkunci = true; U.awal = null; U.gagal = 0;
       await keAyat(k); Q.dipilih = null; tandaiSemua();
-      ujiStatus('Pindah ke ' + labelAyat(k), 5000, { label: 'Kembali', fn: async () => { U.lanjutHal = false; await tampilkan(kembali.hal); U.P = U.D = kembali.P; U.awal = kembali.awal; ujiLukis(true); } });
+      ujiStatus((mengulang ? 'Mengulang ' : 'Pindah ke ') + labelAyat(k), mengulang ? 3000 : 5000, { label: 'Kembali', fn: async () => { U.lanjutHal = false; await tampilkan(kembali.hal); U.P = U.D = kembali.P; U.awal = kembali.awal; ujiLukis(true); } });
     } catch (e) { /* indeks gagal dimuat → tetap di halaman ini */ } finally { U.mencari = false; }
   }
   function ujiKetuk(kata) {
@@ -2780,7 +2840,7 @@
       if (!Q) return;
       berhenti(true);
       clearInterval(Q.jadwalDenyut); clearTimeout(Q.tSembunyi);
-      if (Q.uji) { try { ujiSelesai(true); } catch (e) {} clearTimeout(Q.uji.tPudar); window.removeEventListener('online', Q.uji.onOn); window.removeEventListener('offline', Q.uji.onOff); }
+      if (Q.uji) { try { ujiSelesai(true); if (Q.uji.ctx) Q.uji.ctx.close(); } catch (e) {} clearTimeout(Q.uji.tPudar); window.removeEventListener('online', Q.uji.onOn); window.removeEventListener('offline', Q.uji.onOff); }
       try { if (Q.el.classList.contains('penuh')) aturPenuh(false); } catch (e) {}
       document.removeEventListener('fullscreenchange', Q.ubahPenuh);
       document.removeEventListener('webkitfullscreenchange', Q.ubahPenuh);

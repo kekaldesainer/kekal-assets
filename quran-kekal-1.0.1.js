@@ -2578,7 +2578,7 @@
           }
         }
       }
-      U.jalan = true; U.suaraTanpaHasil = 0; U.aiDiamInfo = false; U.kalibrasi = U.floor ? 0.4 : 1.2; U.kal = []; U.diamMs = 1000; U.lev = 0; U.tLalu = performance.now();
+      U.jalan = true; U.tKataAkhir = performance.now(); U.suaraTanpaHasil = 0; U.aiDiamInfo = false; U.kalibrasi = U.floor ? 0.4 : 1.2; U.kal = []; U.diamMs = 1000; U.lev = 0; U.tLalu = performance.now();
       clearInterval(U.detak); U.detak = setInterval(ujiDetak, 50);
       U.tombol.dataset.st = 'cari'; U.tombol.classList.remove('pudar'); clearTimeout(U.tPudar);
       U.tombol.querySelector('.inti').innerHTML = ik('mik');
@@ -2607,6 +2607,7 @@
   }
 
   /* ---------- lapisan 1: keras-pelan suara (tanpa AI) ---------- */
+  const BATAS_TANPA_KATA = 30000;
   function ujiDetak() {
     const U = Q && Q.uji; if (!U || !U.jalan) return;
     const now = performance.now(), dt = Math.min(0.2, (now - U.tLalu) / 1000); U.tLalu = now;
@@ -2628,6 +2629,14 @@
     // AI aktif: kata dibuka HANYA setelah dibaca & dikenali (ujiJangkar) — animasi tidak boleh mendahului pembaca.
     // Bila pengenal suara lama tak memberi hasil padahal ada suara (± 7 dtk), sementara beralih mengikuti suara.
     const aiIkut = U.aiStatus === 'ai' && (U.suaraTanpaHasil || 0) < 7000;
+    // 30 detik tanpa kata ayat yang dikenali (atau diam terus) → mikrofon diputus otomatis
+    // (dengan AI hanya kata yang dikenali yang dihitung; tanpa AI/offline, suara bacaan = masih membaca)
+    if (U.aiStatus !== 'ai' && suara) U.tKataAkhir = now;
+    if (now - (U.tKataAkhir || now) >= BATAS_TANPA_KATA) {
+      ujiSelesai(true);
+      ujiStatus('Mikrofon dimatikan otomatis · 30 detik tanpa bacaan yang dikenali', 4200);
+      return;
+    }
     if (U.aiStatus === 'ai' && !aiIkut && !U.aiDiamInfo) { U.aiDiamInfo = true; ujiStatus('Pengenal suara belum merespons · sementara mengikuti suara', 2600); }
     U.tombol.dataset.st = aiIkut && !U.terkunci && U.suaraMs > 300 ? 'cari' : 'dengar';
     if (bersuara && !aiIkut) U.P = Math.min(U.total, U.P + U.rate * dt);
@@ -2741,7 +2750,7 @@
     return terbaik;
   }
   function ujiJangkar(h) {
-    const U = Q.uji, w = U.W[h.j];
+    const U = Q.uji, w = U.W[h.j]; U.tKataAkhir = performance.now();
     let P = w.c0 + w.L;
     const nx = U.W[h.j + 1]; if (nx && nx.end) P = nx.c0 + nx.L;   // akhir ayat ikut terbuka
     const pertama = !U.terkunci; U.terkunci = true; U.anchors++;
@@ -2792,7 +2801,7 @@
       const kembali = { hal: Q.hal, P: U.P, awal: U.awal };
       const awalHal = U.W.length ? ix.kunciKata.indexOf(U.W[0].k) : -1;
       const mengulang = awalHal > 0 && i < awalHal && awalHal - i < 400;   // ± 2 halaman sebelumnya
-      U.lompat = { k, pos: ix.posKata[i] }; U.terkunci = true; U.awal = null; U.gagal = 0;
+      U.lompat = { k, pos: ix.posKata[i] }; U.tKataAkhir = performance.now(); U.terkunci = true; U.awal = null; U.gagal = 0;
       await keAyat(k); Q.dipilih = null; tandaiSemua();
       ujiStatus((mengulang ? 'Mengulang ' : 'Pindah ke ') + labelAyat(k), mengulang ? 3000 : 5000, { label: 'Kembali', fn: async () => { U.lanjutHal = false; await tampilkan(kembali.hal); U.P = U.D = kembali.P; U.awal = kembali.awal; ujiLukis(true); } });
     } catch (e) { /* indeks gagal dimuat → tetap di halaman ini */ } finally { U.mencari = false; }

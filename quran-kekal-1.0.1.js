@@ -2501,7 +2501,7 @@
     const U = Q.uji, dt = Math.min(0.12, Math.max(0, (n - (U.tGerak || n)) / 1000)); U.tGerak = n;
     const beda = U.P - U.D;
     // maju: halus mengikuti; mundur (ayat diulang): sedikit lebih lambat agar terlihat menutup
-    U.D += beda * (1 - Math.exp(-dt / (beda < 0 ? 0.16 : 0.12)));
+    U.D += beda * (1 - Math.exp(-dt / (beda < 0 ? 0.16 : U.aiStatus === 'ai' ? 0.2 : 0.12)));
     if (Math.abs(U.P - U.D) < 0.004) U.D = U.P;
     ujiLukis(false);
   }
@@ -2578,7 +2578,7 @@
           }
         }
       }
-      U.jalan = true; U.kalibrasi = U.floor ? 0.4 : 1.2; U.kal = []; U.diamMs = 1000; U.lev = 0; U.tLalu = performance.now();
+      U.jalan = true; U.suaraTanpaHasil = 0; U.aiDiamInfo = false; U.kalibrasi = U.floor ? 0.4 : 1.2; U.kal = []; U.diamMs = 1000; U.lev = 0; U.tLalu = performance.now();
       clearInterval(U.detak); U.detak = setInterval(ujiDetak, 50);
       U.tombol.dataset.st = 'cari'; U.tombol.classList.remove('pudar'); clearTimeout(U.tPudar);
       U.tombol.querySelector('.inti').innerHTML = ik('mik');
@@ -2621,18 +2621,17 @@
     U.lev = U.lev * 0.55 + rms * 0.45;
     const ambang = U.floor * 2.6 + 0.004;
     const suara = U.lev > ambang;
-    if (suara) { U.diamMs = 0; U.suaraMs += dt * 1000; U.ayatSuara += dt; U.jedaDitangani = false; } else U.diamMs += dt * 1000;
+    if (suara) { U.diamMs = 0; U.suaraMs += dt * 1000; U.ayatSuara += dt; U.jedaDitangani = false; U.suaraTanpaHasil = (U.suaraTanpaHasil || 0) + dt * 1000; } else U.diamMs += dt * 1000;
     const bersuara = suara || U.diamMs < 170;
     // denyut tombol: 0 (diam) saat hening, membesar mengikuti kerasnya suara
     U.tombol.style.setProperty('--lv', Math.max(0, Math.min(1, (U.lev - ambang * 0.8) / (ambang * 4))).toFixed(2));
-    // AI aktif tapi posisi belum dipastikan (mis. sedang membaca ta'awudz/basmalah) → tahan dulu
-    const tahan = U.aiStatus === 'ai' && !U.terkunci && U.suaraMs < 4500;
-    U.tombol.dataset.st = tahan && U.suaraMs > 300 ? 'cari' : 'dengar';
-    if (bersuara && !tahan) {
-      const batas = U.aiStatus === 'ai' && U.terkunci ? U.jangkar + U.rate * 3 + 4 : Infinity;
-      U.P = Math.min(U.total, batas, U.P + U.rate * dt);
-    }
-    if (!suara && U.diamMs > 450 && !U.jedaDitangani) { U.jedaDitangani = true; ujiJedaAyat(); }
+    // AI aktif: kata dibuka HANYA setelah dibaca & dikenali (ujiJangkar) — animasi tidak boleh mendahului pembaca.
+    // Bila pengenal suara lama tak memberi hasil padahal ada suara (± 7 dtk), sementara beralih mengikuti suara.
+    const aiIkut = U.aiStatus === 'ai' && (U.suaraTanpaHasil || 0) < 7000;
+    if (U.aiStatus === 'ai' && !aiIkut && !U.aiDiamInfo) { U.aiDiamInfo = true; ujiStatus('Pengenal suara belum merespons · sementara mengikuti suara', 2600); }
+    U.tombol.dataset.st = aiIkut && !U.terkunci && U.suaraMs > 300 ? 'cari' : 'dengar';
+    if (bersuara && !aiIkut) U.P = Math.min(U.total, U.P + U.rate * dt);
+    if (!aiIkut && !suara && U.diamMs > 450 && !U.jedaDitangani) { U.jedaDitangani = true; ujiJedaAyat(); }
     // akhir halaman → lanjut ke halaman berikutnya (kecuali dikunci)
     if (U.D >= U.total - 0.05 && U.total > 0 && U.kunciHal && !U.akhirKunci) { U.akhirKunci = true; ujiStatus(Q.tampil.length > 1 ? 'Akhir 2 halaman yang dikunci' : 'Akhir halaman yang dikunci', 2600); }
     if (U.D < U.total - 1) U.akhirKunci = false;
@@ -2689,6 +2688,7 @@
 
   function ujiDengar(teks) {
     const U = Q.uji; if (!U.jalan) return;
+    U.suaraTanpaHasil = 0; U.aiDiamInfo = false;
     const kata = String(teks).split(/\s+/).map(normAr).filter(Boolean);
     const ekor = kata.slice(-6), sidik = ekor.join(' ');
     if (!ekor.length || sidik === U.dengarAkhir) return;
@@ -2724,6 +2724,14 @@
         const jauhMundur = U.terkunci && j < kini - 40;
         const perlu = e.length === 1 ? 1 : jauhMundur ? 3 : 2;
         if (n < perlu || (n === 1 && (skor < 0.9 || jauhMundur))) continue;
+        // maju: minimal 2 kata berturut-turut mirip (rata-rata ≥ 0.72) dan loncatan dibatasi —
+        // 1 kata hanya untuk kata tepat berikutnya, 2 kata ≤ 6 kata ke depan, 3+ kata ≤ 25 kata
+        if (U.terkunci && j >= kini) {
+          const maju = j - kini;
+          if (n === 1 && maju > 1) continue;
+          if (n >= 2 && skor / n < 0.72) continue;
+          if (n === 2 && maju > 6) continue;
+        }
         const jarak = Math.abs(W[j].c0 - U.P);
         const nilai = n * 10 + skor - jarak / 400 - lag * 0.5;
         if (!terbaik || nilai > terbaik.nilai) terbaik = { j, n, nilai };

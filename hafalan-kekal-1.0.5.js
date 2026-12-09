@@ -731,8 +731,15 @@
     const j = Math.floor(sisa / 3600), m = Math.floor((sisa % 3600) / 60);
     return j ? `${j} jam ${m} menit` : m ? `${m} menit` : `${sisa} detik`;
   }
+  function gabungSetelahBatas() {
+    const b = H && H.peserta && H.peserta.bergabung;
+    if (!b) return false;
+    const g = wib(new Date(b));
+    return g.tgl === wib().tgl && g.jam * 60 + g.menit >= batasMenit();
+  }
   function kotakStatus() {
     const s = statusHariIni();
+    const baru = gabungSetelahBatas();
     const sisa = sisaWaktu();
     const hitung = sisa ? `<span class="hf-hitung">${ik('jam')}Sisa ${sisa} sampai ${labelBatas()} WIB</span>` : '';
     let k, ikon, judul, teks;
@@ -742,6 +749,7 @@
     else if (dalamAntrean() && H.antre.boleh) { k = 'ok'; ikon = 'mik'; judul = `Giliran Anda tiba · nomor antrean ${H.antre.posisi}`; teks = 'Silakan rekam dan kirim setoran sekarang sebelum slot diambil peserta berikutnya.'; }
     else if (dalamAntrean()) { k = 'tunggu'; ikon = 'jam'; judul = `Nomor antrean Anda: ${H.antre.posisi}`; teks = `${H.antre.didepan ? H.antre.didepan + ' peserta di depan Anda' : 'Anda berikutnya'} · ${H.antre.menunggu} setoran menunggu pemeriksaan admin. Bila sampai ${labelBatas()} WIB belum mendapat giliran, hari ini tidak dikenai infaq.`; }
     else if (s.akhir && s.akhir.status === 'ulangi') { k = 'ulang'; ikon = 'ulang'; judul = 'Admin meminta setoran diulang'; teks = `<b>Catatan admin:</b> ${esc(s.akhir.alasan || '-')}<br>${sisa ? `Perbaiki lalu kirim ulang sebelum ${labelBatas()} WIB agar tetap bebas infaq.` : 'Batas jam hari ini sudah lewat; tetap kirim ulang agar hafalan tercatat.'}`; }
+    else if (baru && !sisa && !s.libur) { k = 'netral'; ikon = 'hati'; judul = 'Selamat bergabung'; teks = `Anda bergabung setelah batas setor ${labelBatas()} WIB, jadi <b>hari ini tidak dikenai infaq</b>. Kewajiban setor dimulai besok; malam ini Anda tetap boleh menyetor agar hafalan tercatat.`; }
     else if (s.akhir && s.akhir.status === 'disetujui') { k = 'ok'; ikon = 'centang'; judul = 'Setoran disetujui (setelah batas jam)'; teks = `${esc(s.akhir.label)} tercatat. Karena dikirim setelah ${labelBatas()}, hari ini tercatat infaq.`; }
     else if (H.antre && !H.antre.boleh && !s.libur) { k = 'tunggu'; ikon = 'jam'; judul = 'Antrean setoran sedang penuh'; teks = `Ada ${H.antre.menunggu} setoran menunggu pemeriksaan admin${H.antre.antrean ? ` dan ${H.antre.antrean} peserta mengantre` : ''}. Tekan <b>Ambil nomor antrean</b>; hari ini tidak dikenai infaq bila sampai ${labelBatas()} WIB belum mendapat giliran.`; }
     else if (s.libur) { k = 'netral'; ikon = 'kalender'; judul = 'Hari libur setoran'; teks = 'Tidak ada kewajiban setor hari ini. Anda tetap boleh menyetor.'; }

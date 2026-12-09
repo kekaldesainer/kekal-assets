@@ -153,8 +153,8 @@
   .km-aturan{margin:0;padding:0;list-style:none;display:grid;gap:8px}
   .km-aturan li{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.55;color:#4a3a26;padding:10px 12px;border-radius:12px;background:#faf6ee}
   .km-aturan .km-ik{width:16px;height:16px;color:#0f766e;margin-top:2px}
-  .km-cek{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:12px;border-radius:13px;border:1px solid #e3d5b8;background:#fff;cursor:pointer;font-size:13.5px;line-height:1.55;font-weight:600;color:#3b2512}
-  .km-cek input{width:18px;height:18px;margin:1px 0 0;accent-color:#0f766e;flex:none}
+  .km-cek,.km-f .km-cek{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0;padding:12px;border-radius:13px;border:1px solid #e3d5b8;background:#fff;cursor:pointer;font-size:13.5px;line-height:1.55;font-weight:600;color:#3b2512}
+  .km-cek input,.km-f .km-cek input{width:18px;height:18px;margin:1px 0 0;accent-color:#0f766e;flex:none}
   .km-f.salah .km-cek{border-color:#e11d48}
   .km-form-kaki{position:sticky;bottom:0;background:linear-gradient(180deg,rgba(255,253,248,0),#fffdf8 30%);padding:16px 22px 20px;display:flex;gap:10px}
   .km-form-kaki .km-btn{flex:1}
@@ -331,7 +331,7 @@
           <div class="km-bag" data-bag="3">
             <h4>${ik('hati')}Aturan & komitmen</h4>
             <ul class="km-aturan">
-              <li>${ik('mik')}<span>Setoran wajib berupa <b>rekaman suara</b> bacaan dari hafalan, maksimal 5 menit, lalu diperiksa admin.</span></li>
+              <li>${ik('mik')}<span>Setoran wajib berupa <b>rekaman suara</b> bacaan dari hafalan, maksimal 3 menit, lalu diperiksa admin.</span></li>
               <li>${ik('jam')}<span>Batas setor setiap hari pukul <b>${esc(batas)} WIB</b>. Bila diminta ulang, perbaiki dan kirim ulang sebelum batas.</span></li>
               <li>${ik('dompet')}<span>Hari tanpa setoran yang disetujui dicatat <b>infaq ${esc(infaq)}</b>. Berhalangan? Ajukan uzur sebelum batas.</span></li>
               <li>${ik('perisai')}<span>Rekaman privat (hanya Anda & admin) dan dihapus otomatis setelah ${simpan} hari. Program dipisah laki-laki dan perempuan.</span></li>
